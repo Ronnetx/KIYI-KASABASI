@@ -1,0 +1,23 @@
+{
+	"places": [
+		{ "id": "Pansiyon",  "label": "Pansiyon",         "x": 20,  "y": 70 },
+		{ "id": "Lokanta",   "label": "Cemal'in Lokantası", "x": 65, "y": 37 },
+		{ "id": "Depo",      "label": "Depo",             "x": 115, "y": 3 },
+		{ "id": "Balikhane", "label": "Balıkhane",        "x": 5,   "y": 0 },
+		{ "id": "Depo7",     "label": "Depo 7 (kiralık)", "x": 72,  "y": 3 },
+		{ "id": "Fenerci",   "label": "Fenerci'nin evi",  "x": 144, "y": 44 },
+		{ "id": "Iskele",    "label": "Kırık İskele",     "x": 145, "y": -3 }
+	],
+	"routes": [
+		{ "name": "Pansiyon - Lokanta",   "from": "Pansiyon", "to": "Lokanta",   "loaded": false, "seconds": 27,  "path": [[20,70],[40,70],[40,35],[65,37]] },
+		{ "name": "Pansiyon - Depo",      "from": "Pansiyon", "to": "Depo",      "loaded": false, "seconds": 55,  "path": [[20,70],[40,70],[40,35],[68,35],[68,1],[115,3]] },
+		{ "name": "Pansiyon - Balikhane", "from": "Pansiyon", "to": "Balikhane", "loaded": false, "seconds": 28,  "path": [[20,70],[5,70],[5,0]] },
+		{ "name": "Lokanta - Depo",       "from": "Lokanta",  "to": "Depo",      "loaded": false, "seconds": 28,  "path": [[65,37],[68,35],[68,1],[115,3]] },
+		{ "name": "Lokanta - Balikhane",  "from": "Lokanta",  "to": "Balikhane", "loaded": false, "seconds": 32,  "path": [[65,37],[60,35],[5,35],[5,0]] },
+		{ "name": "Lokanta - Depo 7",     "from": "Lokanta",  "to": "Depo7",     "loaded": false, "seconds": 13,  "path": [[65,37],[68,34],[68,4],[72,3]] },
+		{ "name": "Lokanta - Fenerci",    "from": "Lokanta",  "to": "Fenerci",   "loaded": false, "seconds": 30,  "path": [[65,37],[70,35],[143,35],[144,44]] },
+		{ "name": "Gece: Rihtim",         "from": "Balikhane", "to": "Iskele",   "loaded": true,  "seconds": 70,  "path": [[5,0],[145,0],[145,-3]] },
+		{ "name": "Gece: Carsi Sokagi",   "from": "Balikhane", "to": "Iskele",   "loaded": true,  "seconds": 105, "path": [[5,0],[5,35],[145,35],[145,-3]] },
+		{ "name": "Gece: Arka Gecit",     "from": "Balikhane", "to": "Iskele",   "loaded": true,  "seconds": 160, "path": [[5,0],[5,70],[145,70],[145,-3]] }
+	]
+}

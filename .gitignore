@@ -1,0 +1,12 @@
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+.vs/
+*.sln
+*.slnx
+
+# Epic icerigi: Tools/manken_al.ps1 ile motordan alinir
+Content/Characters/Mannequins/
+Content/Developers/
+Content/Collections/
