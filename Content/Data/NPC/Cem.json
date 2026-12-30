@@ -1,0 +1,410 @@
+{
+ "Id": "Cem",
+ "Name": "Cem Yıldız",
+ "Title": "tamirhane sahibi",
+ "Age": 42,
+ "Look": {
+  "Slot": 7,
+  "Body": 0,
+  "Skin": 3,
+  "Eyes": 3,
+  "Hair": 0,
+  "HairColor": 3,
+  "Beard": 3,
+  "Top": 0,
+  "Pants": 2,
+  "Shoes": 0,
+  "Scarf": 0
+ },
+ "Outfit": "Tulum",
+ "Home": "Ev.Cem",
+ "Shelter": "Tamirhane.Lift",
+ "WalkSpeed": 160,
+ "StartTrust": 40,
+ "Traits": {
+  "Honesty": 8,
+  "Patience": 7,
+  "Social": 3,
+  "Risk": 4,
+  "Diligence": 8,
+  "Courage": 7,
+  "TrustEase": 4
+ },
+ "Routine": [
+  {
+   "Days": "haftaici",
+   "At": "07.15",
+   "Place": "Tamirhane.Tezgah",
+   "Act": "Calis"
+  },
+  {
+   "Days": "haftaici",
+   "At": "10.00",
+   "Place": "Tamirhane.Lift",
+   "Act": "Calis"
+  },
+  {
+   "Days": "haftaici",
+   "At": "12.00",
+   "Place": "Lokanta.Masa",
+   "Act": "Ye"
+  },
+  {
+   "Days": "haftaici",
+   "At": "14.00",
+   "Place": "Tamirhane.Tezgah",
+   "Act": "Calis"
+  },
+  {
+   "Days": "haftaici",
+   "At": "16.30",
+   "Place": "Tamirhane.Onu",
+   "Act": "Mola"
+  },
+  {
+   "Days": "haftaici",
+   "At": "17.15",
+   "Place": "Tamirhane.Lift",
+   "Act": "Calis"
+  },
+  {
+   "Days": "haftaici",
+   "At": "19.00",
+   "Place": "Ev.Cem",
+   "Act": "Ev"
+  },
+  {
+   "Days": "haftaici",
+   "At": "22.30",
+   "Place": "Ev.Cem",
+   "Act": "Uyu"
+  },
+  {
+   "Days": "cumartesi",
+   "At": "08.00",
+   "Place": "Tamirhane.Tezgah",
+   "Act": "Calis"
+  },
+  {
+   "Days": "cumartesi",
+   "At": "12.00",
+   "Place": "Lokanta.Masa",
+   "Act": "Ye"
+  },
+  {
+   "Days": "cumartesi",
+   "At": "14.00",
+   "Place": "Tamirhane.Lift",
+   "Act": "Calis"
+  },
+  {
+   "Days": "cumartesi",
+   "At": "18.00",
+   "Place": "Ev.Cem",
+   "Act": "Ev"
+  },
+  {
+   "Days": "cumartesi",
+   "At": "22.30",
+   "Place": "Ev.Cem",
+   "Act": "Uyu"
+  },
+  {
+   "Days": "pazar",
+   "At": "07.00",
+   "Place": "Ev.Cem",
+   "Act": "Uyu"
+  },
+  {
+   "Days": "pazar",
+   "At": "12.00",
+   "Place": "Rihtim.Bank",
+   "Act": "Mola"
+  },
+  {
+   "Days": "pazar",
+   "At": "16.00",
+   "Place": "Lokanta.Masa",
+   "Act": "Ye"
+  },
+  {
+   "Days": "pazar",
+   "At": "18.00",
+   "Place": "Ev.Cem",
+   "Act": "Ev"
+  },
+  {
+   "Days": "pazar",
+   "At": "22.30",
+   "Place": "Ev.Cem",
+   "Act": "Uyu"
+  }
+ ],
+ "Greet": [
+  {
+   "If": [
+    "siparis:cem_takim=1"
+   ],
+   "Text": "Takım çantası hâlâ sende mi? Murat bekliyor."
+  },
+  {
+   "If": [
+    "hatira:soz_bozuldu",
+    "hatira:soz_bozuldu<=4"
+   ],
+   "Text": "Verdiğim çantayı götürmedin. Alet bekler, usta beklemez."
+  },
+  {
+   "If": [
+    "sehir:makine_bozuk"
+   ],
+   "Text": "Kantarla uğraşıyorum. Konuş, elim dursun ama kulağım boş."
+  },
+  {
+   "If": [
+    "tutulan>=1"
+   ],
+   "Text": "Söz verdiğin gibi yaptın. Bu şehirde nadir."
+  },
+  {
+   "If": [
+    "ilk"
+   ],
+   "Text": "Bozuk bir şey yoksa kısa tut. Varsa göster."
+  },
+  {
+   "If": [],
+   "Text": "Hoş geldin. Elime bakma, yağlı."
+  }
+ ],
+ "Choices": [
+  {
+   "Node": "ana",
+   "If": [
+    "siparis:cem_takim=0",
+    "saat<975",
+    "guven>=30",
+    "suphe<50"
+   ],
+   "Text": "Yapacak iş var mı? (Murat'a takım çantası, {ucret:cem_takim} lira, 16.30'a kadar)",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Çanta tamirhanede, tezgâhın yanında. Murat'ın eline ver, yere bırakma."
+    }
+   ],
+   "Do": [
+    "siparis:cem_takim"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "musteri:cem_parca=1"
+   ],
+   "Text": "Yedek parça paketi hazırlayayım mı? ({musteri:cem_parca})",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Tartılı, ölçülü olsun. Eksik gramı elimden anlarım."
+    }
+   ],
+   "Do": [
+    "musteri:cem_parca"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "kiralandi",
+    "calisan_yeri>0",
+    "!calisanim",
+    "yetkili",
+    "guven>=60"
+   ],
+   "Text": "Akşamları Depo 7'de çalışır mısın? (gündelik {gunluk_ucret} lira)",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Elim boş durmasın. Yarım altıda gelirim, dokuzda bırakırım."
+    }
+   ],
+   "Do": [
+    "ise_al"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "calisanim",
+    "alacak>0"
+   ],
+   "Text": "Alacağını vereyim. ({alacak} lira)",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Hesap kapandı. Yarın gelirim."
+    }
+   ],
+   "Do": [
+    "alacak_ode"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "calisanim"
+   ],
+   "Text": "Artık sana ihtiyacım yok.",
+   "Say": [
+    {
+     "If": [],
+     "Text": "İyi. Tamirhane bekler zaten."
+    }
+   ],
+   "Do": [
+    "isten_cikar"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "suphe>=50"
+   ],
+   "Text": "Bana iş var mı?",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Adın kötü geçiyor. Şimdilik yok."
+    }
+   ],
+   "Do": [],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "ekipman<1",
+    "guven>=35"
+   ],
+   "Text": "Kaldırmayı kolaylaştıran bir şey var mı? (Tutuş eldiveni, {eldiven_fiyat} lira)",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Al, tabanı kauçuk. Koliyi beşte bir daha çabuk kaldırırsın."
+    }
+   ],
+   "Do": [
+    "ekipman:1"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "ekipman=1",
+    "tutulan>=1"
+   ],
+   "Text": "Daha iyisi var mı? (Omuz kayışı, {kayis_fiyat} lira)",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Bunu kendim diktim. Yük omuza biner, yüklüyken daha hızlı yürürsün."
+    }
+   ],
+   "Do": [
+    "ekipman:2"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "ekipman=1",
+    "tutulan=0"
+   ],
+   "Text": "Daha iyisi var mı?",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Var ama kendi diktiğimi tanımadığıma vermem. Önce bir işimi hallet."
+    }
+   ],
+   "Do": [],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "!bugun:yardim_teklifi"
+   ],
+   "Text": "Yardım edeyim mi?",
+   "Say": [
+    {
+     "If": [
+      "sehir:makine_bozuk"
+     ],
+     "Text": "Şu feneri tut. Tamam, bu kadarı yetti."
+    },
+    {
+     "If": [],
+     "Text": "Ayağını kablodan çek, o yardım sayılır. Sağ ol."
+    }
+   ],
+   "Do": [
+    "olay:yardim_teklifi"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "!bugun:sohbet"
+   ],
+   "Text": "Nasılsın, işler nasıl?",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Motor konuşur, ben dinlerim. İnsanlarla daha zor. Yine de sağ ol."
+    }
+   ],
+   "Do": [
+    "olay:sohbet"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [],
+   "Text": "Kolay gelsin.",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Hı hı. Sen de."
+    }
+   ],
+   "Do": [],
+   "Goto": "bitir"
+  }
+ ],
+ "React": [
+  {
+   "Event": "koli_dusurdu",
+   "Lines": [
+    "O ses hayra alamet değil."
+   ]
+  },
+  {
+   "Event": "kacak_goruldu",
+   "Lines": [
+    "O sandığı buradan geçirme."
+   ]
+  }
+ ],
+ "Umbrella": false
+}

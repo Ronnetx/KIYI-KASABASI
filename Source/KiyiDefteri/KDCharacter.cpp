@@ -1,9 +1,16 @@
 #include "KDCharacter.h"
+#include "Atmosphere/KDSettings.h"
+#include "Business/KDBusiness.h"
+#include "Business/KDStation.h"
+#include "KDModels.h"
+#include "Components/StaticMeshComponent.h"
 #include "KDGameMode.h"
 #include "KDGameState.h"
 #include "KDHUD.h"
 #include "KDPlayerState.h"
 #include "KDRules.h"
+#include "NPC/KDNpc.h"
+#include "NPC/KDNpcDirector.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -19,6 +26,7 @@
 #include "InputModifiers.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Net/UnrealNetwork.h"
+#include "Online/KDTeam.h"
 
 // --- Hareket
 
@@ -70,7 +78,11 @@ float UKDMovement::GetMaxSpeed() const
 	const AKDCharacter* C = Cast<AKDCharacter>(CharacterOwner);
 	if (!C || MovementMode != MOVE_Walking) { return Super::GetMaxSpeed(); }
 	if (C->IsBusy()) { return 0.f; }
-	if (C->IsLoaded()) { return IsOnStairs() ? 120.f : IsCrouching() ? 110.f : 200.f; }
+	if (C->IsLoaded())
+	{
+		const AKDPlayerState* Own = C->GetPlayerState<AKDPlayerState>();
+		return IsOnStairs() ? 120.f : IsCrouching() ? 110.f : Own && Own->Get().Gear >= 2 ? 230.f : 200.f;
+	}
 	if (IsCrouching()) { return 150.f; }
 	if (!bWantsRun) { return 300.f; }
 	// Yorgunluk yurumeyi hic yavaslatmaz, yalnizca kosmayi. Boylece ceza gibi degil, agirlik gibi hissedilir.
@@ -97,6 +109,9 @@ AKDCharacter::AKDCharacter(const FObjectInitializer& Init)
 	: Super(Init.SetDefaultSubobjectClass<UKDMovement>(ACharacter::CharacterMovementComponentName))
 {
 	PrimaryActorTick.bCanEverTick = true;
+	// En fazla dort oyuncu var: tasidiklari koli ve oyuncu listesi icin hepsi hep bilinir. Saniyede 100 yerine 30 kez.
+	bAlwaysRelevant = true;
+	SetNetUpdateFrequency(30.f);
 	GetCapsuleComponent()->InitCapsuleSize(32.f, 88.f);
 	UCharacterMovementComponent* M = GetCharacterMovement();
 	M->MaxAcceleration = 1400.f;
@@ -127,6 +142,13 @@ AKDCharacter::AKDCharacter(const FObjectInitializer& Init)
 	GetMesh()->SetRelativeLocationAndRotation(FVector(0, 0, -89), FRotator(0, -90, 0));
 	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Look = CreateDefaultSubobject<UKDLookComponent>(TEXT("Look"));
+	Ghost = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Ghost"));
+	Ghost->SetupAttachment(GetCapsuleComponent());
+	Ghost->SetUsingAbsoluteLocation(true); Ghost->SetUsingAbsoluteRotation(true); Ghost->SetUsingAbsoluteScale(true);
+	Ghost->SetCollisionProfileName(TEXT("NoCollision"));
+	Ghost->SetCanEverAffectNavigation(false);
+	Ghost->SetCastShadow(false);
+	Ghost->SetVisibility(false);
 }
 
 void AKDCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -237,6 +259,7 @@ void AKDCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 	Button(EKeys::T, [this, Free]() { if (Free()) { ServerSkipPhase(); } });
 	Button(EKeys::Tab, [this]() { if (AKDHUD* H = Screen()) { H->TogglePockets(); } });
 	Button(EKeys::Escape, [this]() { if (AKDHUD* H = Screen()) { H->ToggleMenu(); } });
+	Button(EKeys::F4, [this]() { if (AKDHUD* H = Screen()) { H->ToggleCinema(); } });
 	Button(EKeys::F3, [this]() { if (AKDHUD* H = Screen()) { H->ToggleStopwatch(); } });
 	const FKey Digits[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };
 	for (int32 i = 0; i < 9; ++i) { Button(Digits[i], [this, i]() { if (AKDHUD* H = Screen()) { H->Pick(i); } }); }
@@ -275,46 +298,68 @@ void AKDCharacter::FindFocus()
 	Focus = nullptr;
 	FocusText.Reset();
 	bFocusOk = false;
+	bPlacing = false;
 	const APlayerController* PC = GetController<APlayerController>();
 	if (!PC || IsBusy()) { return; }
+	if (Held && Held->IsEquipment() && UKDBusinessComponent::IsInsideShop(GetActorLocation()))
+	{
+		// Ekipman tasirken hedef nesne degil, onundeki bos yerdir.
+		FVector At; float Yaw = 0.f; FString Why;
+		const AKDGameState* GS = GetWorld()->GetGameState<AKDGameState>();
+		bPlacing = true;
+		bFocusOk = GS && GS->Biz->FindPlace(*this, Held->Item, At, Yaw, Why);
+		const FString N = FKDBizData::Get().ItemName(Held->Item);
+		FocusText = bFocusOk ? N + TEXT(": buraya kur") : N + TEXT(": ") + Why;
+		return;
+	}
 	FVector Eye;
 	FRotator Rot;
 	PC->GetPlayerViewPoint(Eye, Rot);
 	const FVector Dir = Rot.Vector();
 	float Best = -1.f;
-	for (TActorIterator<AKDInteractable> It(GetWorld()); It; ++It)
+	auto Try = [&](AActor* A)
 	{
-		const FVector P = It->FocusPoint();
+		const IKDUsable* U = CastChecked<IKDUsable>(A);
+		const FVector P = U->FocusPoint();
 		const float Dist = FVector::Dist(P, GetPawnViewLocation());
-		if (Dist > AKDInteractable::Reach) { continue; }
+		if (Dist > AKDInteractable::Reach) { return; }
 		// Bakisin ortasina en yakin olan kazanir, yakinlik yalnizca esitligi bozar.
 		const float Score = FVector::DotProduct(Dir, (P - Eye).GetSafeNormal()) - Dist * 0.0003f;
-		if (Score < 0.80f || Score <= Best) { continue; }
+		if (Score < 0.80f || Score <= Best) { return; }
 		bool bOk = false;
-		const FString Text = It->Prompt(*this, bOk);
-		if (Text.IsEmpty()) { continue; }
+		const FString Text = U->Prompt(*this, bOk);
+		if (Text.IsEmpty()) { return; }
 		FHitResult Hit;
 		FCollisionQueryParams Q;
 		Q.AddIgnoredActor(this);
-		Q.AddIgnoredActor(*It);
-		if (GetWorld()->LineTraceSingleByChannel(Hit, GetPawnViewLocation(), P, ECC_Visibility, Q)) { continue; }
-		Best = Score; Focus = *It; FocusText = Text; bFocusOk = bOk;
-	}
+		Q.AddIgnoredActor(A);
+		// Raf ile ustundeki koliler birbirini kapatmaz: dolu raftaki bos goze de koli konabilir.
+		const AActor* On = Cast<AKDShelf>(A) ? A : Cast<AKDCrate>(A) ? Cast<AKDCrate>(A)->GetShelf() : nullptr;
+		if (On) { Q.AddIgnoredActor(On); for (TActorIterator<AKDCrate> C(GetWorld()); C; ++C) { if (C->GetShelf() == On) { Q.AddIgnoredActor(*C); } } }
+		if (GetWorld()->LineTraceSingleByChannel(Hit, GetPawnViewLocation(), P, ECC_Visibility, Q)) { return; }
+		Best = Score; Focus = A; FocusText = Text; bFocusOk = bOk;
+	};
+	for (TActorIterator<AKDInteractable> It(GetWorld()); It; ++It) { Try(*It); }
+	for (TActorIterator<AKDNpc> It(GetWorld()); It; ++It) { Try(*It); }
 }
 
 void AKDCharacter::Interact()
 {
 	if (IsSleeping()) { ServerWake(); return; }
+	if (bPlacing) { if (bFocusOk) { ServerInstall(); } return; }
 	if (Focus && bFocusOk) { ServerInteract(Focus); }
 }
 
-void AKDCharacter::ServerInteract_Implementation(AKDInteractable* Target)
+void AKDCharacter::ServerInteract_Implementation(AActor* Target)
 {
 	// Istemcinin sozune guvenilmez: mesafe, durum ve izin burada yeniden bakilir.
-	if (!Target || IsBusy() || FVector::Dist(Target->FocusPoint(), GetPawnViewLocation()) > AKDInteractable::ServerReach) { return; }
+	IKDUsable* U = Cast<IKDUsable>(Target);
+	if (!U || IsBusy() || FVector::Dist(U->FocusPoint(), GetPawnViewLocation()) > AKDInteractable::ServerReach) { return; }
+	const AKDGameState* GS = GetWorld()->GetGameState<AKDGameState>();
+	if (GS && GS->bLobby && !Target->IsA<AKDDoor>() && !Target->IsA<AKDWardrobe>()) { ClientTell(TEXT("Oyun başlayınca kullanabilirsin.")); return; }
 	bool bOk = false;
-	const FString Text = Target->Prompt(*this, bOk);
-	if (bOk) { Target->Use(*this); } else if (!Text.IsEmpty()) { ClientTell(Text); }
+	const FString Text = U->Prompt(*this, bOk);
+	if (bOk) { U->Use(*this); } else if (!Text.IsEmpty()) { ClientTell(Text); }
 }
 
 bool AKDCharacter::IsBusy() const
@@ -327,7 +372,7 @@ void AKDCharacter::SetHeld(AKDCrate* C)
 {
 	Held = C;
 	const AKDPlayerState* PS = GetPlayerState<AKDPlayerState>();
-	BusyUntil = GetWorld()->GetGameState()->GetServerWorldTimeSeconds() + UKDRules::LiftSeconds(PS ? PS->GetEnergy() : 100.f);
+	BusyUntil = GetWorld()->GetGameState()->GetServerWorldTimeSeconds() + (PS ? PS->Get().LiftSeconds(PS->GetEnergy()) : 0.7f);
 	ForceNetUpdate();
 }
 
@@ -407,7 +452,28 @@ void AKDCharacter::OnRep_Bed()
 	}
 }
 
-void AKDCharacter::SetWorking(bool bNew) { bWorking = bNew; ForceNetUpdate(); }
+void AKDCharacter::SetWorking(bool bNew)
+{
+	bWorking = bNew;
+	if (!bNew) { for (TActorIterator<AKDStation> It(GetWorld()); It; ++It) { It->Leave(this); } for (TActorIterator<AKDBench> It(GetWorld()); It; ++It) { It->Leave(this); } }
+	ForceNetUpdate();
+}
+
+void AKDCharacter::UpdateGhost()
+{
+	if (!bPlacing || !Held) { if (Ghost->IsVisible()) { Ghost->SetVisibility(false); } return; }
+	if (GhostItem != Held->Item)
+	{
+		GhostItem = Held->Item;
+		if (const FKDEquipDef* D = FKDBizData::Get().Equip(GhostItem)) { Ghost->SetStaticMesh(KDModel(*D->Model)); }
+	}
+	FVector At; float Yaw = 0.f; FString Why;
+	const AKDGameState* GS = GetWorld()->GetGameState<AKDGameState>();
+	if (GS) { GS->Biz->FindPlace(*this, Held->Item, At, Yaw, Why); }
+	Ghost->SetWorldLocationAndRotation(At, FRotator(0, Yaw, 0));
+	Ghost->SetMaterial(0, KDMaterial(bFocusOk ? TEXT("M_Siva") : TEXT("M_Pas")));
+	Ghost->SetVisibility(true);
+}
 
 // --- Her kare
 
@@ -424,6 +490,7 @@ void AKDCharacter::Tick(float DeltaSeconds)
 	{
 		if (!bViewReady && GetMesh()->GetSkeletalMeshAsset()) { bViewReady = true; UpdateView(); }
 		FindFocus();
+		UpdateGhost();
 		// Comelince ve merdivende kamera basamak basamak ziplamasin.
 		const float Want = bIsCrouched ? 44.f : 76.f;
 		FVector C = Camera->GetRelativeLocation();
@@ -474,6 +541,7 @@ void AKDCharacter::UpdateAnim(float DeltaSeconds)
 	}
 
 	// Eller koliyi izler. Rafa konurken koli yerine oturana kadar birakmaz.
+	if (!IsValid(Following)) { Following = nullptr; }
 	if (Held) { Following = Held; FollowLeft = 0.4f; }
 	else { FollowLeft -= DeltaSeconds; if (FollowLeft <= 0.f) { Following = nullptr; } }
 	A.bHands = Following != nullptr && !IsSleeping();
@@ -499,29 +567,62 @@ void AKDCharacter::UpdateAnim(float DeltaSeconds)
 	Foot(TEXT("foot_l"), A.FootL);
 	Foot(TEXT("foot_r"), A.FootR);
 
-	// Riza ile konusurken ona bak ve el hareketi yap.
+	// NPC ile konusurken ona bak ve el hareketi yap.
 	A.Talk = 0.f;
 	A.bLookAt = false;
-	for (TActorIterator<AKDForeman> It(GetWorld()); It; ++It)
+	for (TActorIterator<AKDNpc> It(GetWorld()); It; ++It)
 	{
-		if (It->GetTalkingTo() == this) { A.Talk = 0.6f; A.bLookAt = true; A.LookAt = It->FocusPoint() + FVector(0, 0, 15); }
+		if (It->GetPartner() == this) { A.Talk = 0.6f; A.bLookAt = true; A.LookAt = It->FocusPoint() + FVector(0, 0, 15); }
 	}
 }
 
 // --- Sunucu istekleri
 
-void AKDCharacter::ServerDrop_Implementation() { if (!IsBusy()) { DropHeld(); } }
+void AKDCharacter::ServerDrop_Implementation()
+{
+	if (IsBusy() || !Held) { return; }
+	// Yururken birakilan koli yere carpar, sesi duyulur.
+	const bool bCrash = GetVelocity().Size2D() > 120.f && Held->Letter < 4;
+	DropHeld();
+	AKDNpcDirector* Dir = AKDNpcDirector::Get(GetWorld());
+	if (bCrash && Dir) { Dir->Report(GetPlayerState<AKDPlayerState>(), TEXT("koli_dusurdu")); }
+}
 void AKDCharacter::ServerWake_Implementation() { SetSleeping(nullptr); }
 void AKDCharacter::ServerStopWork_Implementation() { SetWorking(false); }
-void AKDCharacter::ServerEndTalk_Implementation(AKDForeman* F) { if (F) { F->EndTalk(this); } }
+void AKDCharacter::ServerEndTalk_Implementation(AKDNpc* F) { if (F) { F->EndTalk(this); } }
+void AKDCharacter::ServerChoose_Implementation(AKDNpc* F, int32 Choice) { if (F) { F->Choose(*this, Choice); } }
 
-void AKDCharacter::ServerChoose_Implementation(AKDForeman* F, uint8 Choice)
+void AKDCharacter::ServerBiz_Implementation(EKDBizCmd Cmd, const FString& Arg, int32 Num)
 {
-	if (!F || Choice > uint8(EKDTalk::Bye)) { return; }
-	bool bKeep = false;
-	const FString Line = F->Answer(*this, EKDTalk(Choice), bKeep);
-	if (!bKeep) { F->EndTalk(this); }
-	ClientAnswer(F, Line, bKeep);
+	AKDGameState* GS = GetWorld()->GetGameState<AKDGameState>();
+	FString Why;
+	if (GS) { GS->Biz->Command(*this, Cmd, Arg.Left(40), Num, Why); }
+	if (!Why.IsEmpty()) { ClientTell(Why); }
+}
+
+void AKDCharacter::ServerTeam_Implementation(EKDTeamCmd Cmd)
+{
+	AKDGameState* GS = GetWorld()->GetGameState<AKDGameState>();
+	FString Why;
+	if (GS) { GS->Team->Command(*this, Cmd, Why); }
+	if (!Why.IsEmpty()) { ClientTell(Why); }
+}
+
+void AKDCharacter::ServerProduce_Implementation(AKDStation* S, FName Product)
+{
+	AKDGameState* GS = GetWorld()->GetGameState<AKDGameState>();
+	if (!GS || !S || !bWorking || Held || FVector::Dist(S->FocusPoint(), GetPawnViewLocation()) > AKDInteractable::ServerReach) { return; }
+	FString Why;
+	if (!GS->Biz->StartJob(*S, *this, Product, Why)) { ClientTell(Why); }
+}
+
+void AKDCharacter::ServerInstall_Implementation()
+{
+	AKDGameState* GS = GetWorld()->GetGameState<AKDGameState>();
+	if (!GS || IsBusy() || !Held || !Held->IsEquipment()) { return; }
+	FString Why;
+	GS->Biz->Install(*this, Why);
+	if (!Why.IsEmpty()) { ClientTell(Why); }
 }
 
 void AKDCharacter::ServerSetLook_Implementation(FKDLook L) { if (AKDPlayerState* PS = GetPlayerState<AKDPlayerState>()) { PS->SetLook(L); } }
@@ -531,7 +632,8 @@ void AKDCharacter::ServerSetBusinessName_Implementation(const FString& Name)
 	AKDGameState* GS = GetWorld()->GetGameState<AKDGameState>();
 	FString N = Name.TrimStartAndEnd().Left(24);
 	N.ReplaceInline(TEXT("\n"), TEXT(" "));
-	if (GS && GS->bLeased && !N.IsEmpty()) { GS->BusinessName = N; GS->ForceNetUpdate(); }
+	const AKDPlayerState* PS = GetPlayerState<AKDPlayerState>();
+	if (GS && PS && GS->bLeased && GS->Biz->IsFull(PS->GetPlayerName()) && !N.IsEmpty()) { GS->BusinessName = N; GS->ForceNetUpdate(); }
 }
 
 void AKDCharacter::ServerSave_Implementation()
@@ -570,6 +672,24 @@ void AKDCharacter::ServerDevWorld_Implementation(float Speed, float RainAmount)
 	}
 #endif
 }
+void AKDCharacter::ServerDevFog_Implementation(float Amount)
+{
+#if !UE_BUILD_SHIPPING
+	if (AKDGameState* GS = GetWorld()->GetGameState<AKDGameState>()) { GS->ForcedFog = FMath::Min(Amount, 1.f); }
+#endif
+}
+void AKDCharacter::ServerDevSky_Implementation(FName State, FName Scene)
+{
+#if !UE_BUILD_SHIPPING
+	AKDGameState* GS = GetWorld()->GetGameState<AKDGameState>();
+	if (!State.IsNone()) { GS->ForcedState = State == TEXT("takvim") ? FName() : State; GS->ForcedRain = GS->ForcedFog = -1.f; }
+	if (!Scene.IsNone()) { GetWorld()->GetAuthGameMode<AKDGameMode>()->SetScene(Scene); }
+#endif
+}
+void AKDCharacter::KDHava(FName State) { ServerDevSky(State, NAME_None); }
+void AKDCharacter::KDSahne(FName Scene) { ServerDevSky(NAME_None, Scene); }
+void AKDCharacter::KDKalite(int32 L) { UKDSettings::Get().Quality = FMath::Clamp(L, 0, 3); UKDSettings::Get().Commit(); }
+void AKDCharacter::KDSis(float Amount) { ServerDevFog(Amount); }
 void AKDCharacter::KDZaman(float Speed) { ServerDevWorld(Speed, -2.f); }
 void AKDCharacter::KDYagmur(float Amount) { ServerDevWorld(-1.f, Amount); }
 
@@ -580,11 +700,9 @@ void AKDCharacter::ClientTell_Implementation(const FString& Text)
 	UE_LOG(LogTemp, Display, TEXT("MESAJ %s"), *Text);
 	if (AKDHUD* H = Screen()) { H->Tell(Text); }
 }
-void AKDCharacter::ClientOpenTalk_Implementation(AKDForeman* F, const FString& Line) { if (AKDHUD* H = Screen()) { H->OpenTalk(F, Line); } }
-void AKDCharacter::ClientAnswer_Implementation(AKDForeman* F, const FString& Line, bool bKeep)
-{
-	if (AKDHUD* H = Screen()) { if (bKeep) { H->OpenTalk(F, Line); } else { H->ClosePanel(); if (!Line.IsEmpty()) { H->Tell(FString(TEXT("Rıza: ")) + Line); } } }
-}
+void AKDCharacter::ClientOpenTalk_Implementation(AKDNpc* F, const FString& Line, const TArray<int32>& Ids, const TArray<FString>& Texts) { if (AKDHUD* H = Screen()) { H->OpenTalk(F, Line, Ids, Texts); } }
+void AKDCharacter::ClientCloseTalk_Implementation(AKDNpc* F, const FString& Line) { if (AKDHUD* H = Screen()) { H->CloseTalk(F); } }
 void AKDCharacter::ClientOpenWardrobe_Implementation() { if (AKDHUD* H = Screen()) { H->OpenWardrobe(); } }
 void AKDCharacter::ClientOpenNaming_Implementation() { if (AKDHUD* H = Screen()) { H->OpenNaming(); } }
+void AKDCharacter::ClientOpenStation_Implementation(AKDStation* S) { if (AKDHUD* H = Screen()) { H->OpenStation(S); } }
 void AKDCharacter::ClientOpenBook_Implementation(bool bBusiness) { if (AKDHUD* H = Screen()) { H->OpenBook(bBusiness); } }

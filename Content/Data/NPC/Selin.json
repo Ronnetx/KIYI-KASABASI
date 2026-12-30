@@ -1,0 +1,362 @@
+{
+ "Id": "Selin",
+ "Name": "Selin Arslan",
+ "Title": "lokanta sahibi",
+ "Age": 35,
+ "Look": {
+  "Slot": 6,
+  "Body": 1,
+  "Skin": 1,
+  "Eyes": 0,
+  "Hair": 4,
+  "HairColor": 0,
+  "Beard": 0,
+  "Top": 0,
+  "Pants": 1,
+  "Shoes": 0,
+  "Scarf": 0
+ },
+ "Outfit": "Onluk",
+ "Home": "Ev.Selin",
+ "Shelter": "Lokanta.Tezgah",
+ "WalkSpeed": 170,
+ "StartTrust": 40,
+ "Traits": {
+  "Honesty": 7,
+  "Patience": 6,
+  "Social": 8,
+  "Risk": 3,
+  "Diligence": 9,
+  "Courage": 5,
+  "TrustEase": 5
+ },
+ "Routine": [
+  {
+   "Days": "haftaici",
+   "At": "07.00",
+   "Place": "Balikhane.Tezgah",
+   "Act": "Alisveris"
+  },
+  {
+   "Days": "haftaici",
+   "At": "08.00",
+   "Place": "Lokanta.Tezgah",
+   "Act": "Calis"
+  },
+  {
+   "Days": "haftaici",
+   "At": "15.00",
+   "Place": "Lokanta.Kose",
+   "Act": "Mola"
+  },
+  {
+   "Days": "haftaici",
+   "At": "16.00",
+   "Place": "Lokanta.Tezgah",
+   "Act": "Calis"
+  },
+  {
+   "Days": "haftaici",
+   "At": "22.00",
+   "Place": "Ev.Selin",
+   "Act": "Ev"
+  },
+  {
+   "Days": "haftaici",
+   "At": "23.30",
+   "Place": "Ev.Selin",
+   "Act": "Uyu"
+  },
+  {
+   "Days": "haftasonu",
+   "At": "07.00",
+   "Place": "Ev.Selin",
+   "Act": "Uyu"
+  },
+  {
+   "Days": "haftasonu",
+   "At": "09.00",
+   "Place": "Carsi.Tezgah",
+   "Act": "Alisveris"
+  },
+  {
+   "Days": "haftasonu",
+   "At": "10.00",
+   "Place": "Lokanta.Tezgah",
+   "Act": "Calis"
+  },
+  {
+   "Days": "haftasonu",
+   "At": "22.00",
+   "Place": "Ev.Selin",
+   "Act": "Ev"
+  },
+  {
+   "Days": "haftasonu",
+   "At": "23.30",
+   "Place": "Ev.Selin",
+   "Act": "Uyu"
+  }
+ ],
+ "Greet": [
+  {
+   "If": [
+    "siparis:selin_balik=1"
+   ],
+   "Text": "Balık nerede kaldı? Tencere bekliyor."
+  },
+  {
+   "If": [
+    "musteri:selin_kuru=2"
+   ],
+   "Text": "Paketim yolda mı? Müşteriye söz verdim."
+  },
+  {
+   "If": [
+    "hatira:soz_bozuldu",
+    "hatira:soz_bozuldu<=4"
+   ],
+   "Text": "Söz verdin, balık gelmedi. O akşam menüyü elimle çizdim."
+  },
+  {
+   "If": [
+    "hatira:kacak_goruldu"
+   ],
+   "Text": "Mühürlü sandıkla gezen adam kapımdan girince müşterim kalkar. Bil istedim."
+  },
+  {
+   "If": [
+    "kiralandi",
+    "guven>=50"
+   ],
+   "Text": "{isletme} dedikleri sensin demek. Otur, konuşacak işimiz var."
+  },
+  {
+   "If": [
+    "tutulan>=1"
+   ],
+   "Text": "Hoş geldin. Sözünü tutan az, sana çay benden."
+  },
+  {
+   "If": [
+    "ilk"
+   ],
+   "Text": "Hoş geldin, ben Selin. Aç mısın, iş mi arıyorsun?"
+  },
+  {
+   "If": [],
+   "Text": "Hoş geldin. Masa boş, çorba sıcak."
+  }
+ ],
+ "Choices": [
+  {
+   "Node": "ana",
+   "If": [
+    "siparis:selin_balik=0",
+    "saat<1240",
+    "guven>=25",
+    "suphe<50"
+   ],
+   "Text": "Balıkhane'den balığını getireyim. ({ucret:selin_balik} lira, 21.00'e kadar)",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Kasa Balıkhane'nin kapısında. Dokuzdan önce getir, parası hazır. Geç kalırsan akşam menüsü yok."
+    }
+   ],
+   "Do": [
+    "siparis:selin_balik"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "suphe>=50"
+   ],
+   "Text": "İş verir misin?",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Hakkında konuşuluyor. Ortalık durulsun, sonra gel."
+    }
+   ],
+   "Do": [],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "guven<25"
+   ],
+   "Text": "Bir iş var mı?",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Sana iş vermem için önce ortalık durulsun."
+    }
+   ],
+   "Do": [],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "siparis:selin_balik=2"
+   ],
+   "Text": "Balık işini kim aldı?",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Arkadaşın aldı. Yarına yine lazım olur."
+    }
+   ],
+   "Do": [],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "musteri:selin_kuru=1"
+   ],
+   "Text": "İşletmemle çalışır mısın? ({musteri:selin_kuru})",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Bir paket kuru gıda. Sağlam sarılsın, vaktinde gelsin. Aksarsa adın değil, işletmenin adı zarar görür."
+    }
+   ],
+   "Do": [
+    "musteri:selin_kuru"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "musteri:selin_ikili=1"
+   ],
+   "Text": "Daha fazlasını da hazırlarım. ({musteri:selin_ikili})",
+   "Say": [
+    {
+     "If": [],
+     "Text": "İlkini tuttun, bunu da tutarsın. İkisi de aynı elden çıkmış gibi olsun."
+    }
+   ],
+   "Do": [
+    "musteri:selin_ikili"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "musteri:selin_tabak=1"
+   ],
+   "Text": "Kırılacak eşya da paketliyoruz. ({musteri:selin_tabak})",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Tabaklarım şehir dışına gidecek. Biri çatlarsa duyarım."
+    }
+   ],
+   "Do": [
+    "musteri:selin_tabak"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "musteri:selin_buyuk=1"
+   ],
+   "Text": "Büyük siparişin var mı? ({musteri:selin_buyuk})",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Var. Düğün yemeği, üç kasa. Bunu sana veriyorsam nedeni belli."
+    }
+   ],
+   "Do": [
+    "musteri:selin_buyuk"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "kiralandi",
+    "guven<45"
+   ],
+   "Text": "İşletmemle çalışır mısın?",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Önce küçük bir sözünü tut, balığı getir. Sonra paket konuşuruz. (Güven {guven}, gereken 45)"
+    }
+   ],
+   "Do": [],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "!kiralandi"
+   ],
+   "Text": "Kendi işimi kurmak istiyorum.",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Depo 7 boş duruyor. Kirala, rafını doldur, her gün senden paket alırım. İlk müşterin ben olurum."
+    }
+   ],
+   "Do": [],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "!bugun:sohbet"
+   ],
+   "Text": "Nasılsın, işler nasıl?",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Dükkân dolu, ayaklarım şikâyetçi. İnsan sorulunca iyi geliyor."
+    }
+   ],
+   "Do": [
+    "olay:sohbet"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [],
+   "Text": "Kolay gelsin.",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Yine gel, aç gelme."
+    }
+   ],
+   "Do": [],
+   "Goto": "bitir"
+  }
+ ],
+ "React": [
+  {
+   "Event": "kacak_goruldu",
+   "Lines": [
+    "O mührü tanırım. Kapımın önünde durma."
+   ]
+  },
+  {
+   "Event": "koli_dusurdu",
+   "Lines": [
+    "Tabak sandım, yüreğim ağzıma geldi."
+   ]
+  }
+ ],
+ "Umbrella": true
+}

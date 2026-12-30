@@ -12,7 +12,7 @@
 namespace
 {
 	FLinearColor Hex(const TCHAR* H) { return FLinearColor(FColor::FromHex(H)); }
-	const TCHAR* PlayerHex[] = { TEXT("C9982F"), TEXT("A65A3C"), TEXT("D9CDB4"), TEXT("4E3A56"), TEXT("6B6A5C") };
+	const TCHAR* PlayerHex[] = { TEXT("C9982F"), TEXT("A65A3C"), TEXT("D9CDB4"), TEXT("4E3A56"), TEXT("6B6A5C"), TEXT("6E7A86"), TEXT("8A3F3A"), TEXT("3F4A3A"), TEXT("1E6F6A") };
 	const TCHAR* SkinHex[] = { TEXT("E8C3A4"), TEXT("D6A67F"), TEXT("BD8660"), TEXT("966344"), TEXT("6E4630"), TEXT("4A3024") };
 	const TCHAR* EyeHex[] = { TEXT("4A3222"), TEXT("6B7A4A"), TEXT("5C7F95"), TEXT("2A211C") };
 	const TCHAR* HairHex[] = { TEXT("2B211C"), TEXT("5A3A24"), TEXT("9A7142"), TEXT("16161A"), TEXT("9C9A94") };
@@ -41,7 +41,7 @@ const TArray<FKDLook::FField>& FKDLook::Fields()
 
 void FKDLook::Clamp()
 {
-	Slot = FMath::Min<uint8>(Slot, 4);
+	Slot = FMath::Min<uint8>(Slot, 8);
 	for (const FField& F : Fields()) { this->*F.Value = FMath::Min<uint8>(this->*F.Value, uint8(F.Options.Num() - 1)); }
 }
 
@@ -57,7 +57,7 @@ FKDLook FKDLook::Starter(int32 Slot)
 	return R;
 }
 
-FLinearColor UKDLookComponent::PlayerColor(int32 Slot) { return Hex(PlayerHex[FMath::Clamp(Slot, 0, 4)]); }
+FLinearColor UKDLookComponent::PlayerColor(int32 Slot) { return Hex(PlayerHex[FMath::Clamp(Slot, 0, 8)]); }
 
 UKDLookComponent::UKDLookComponent() { PrimaryComponentTick.bCanEverTick = true; }
 
@@ -117,6 +117,7 @@ void UKDLookComponent::Rebuild()
 	if (!Mesh || GetNetMode() == NM_DedicatedServer) { return; }
 	for (UStaticMeshComponent* P : Parts) { P->DestroyComponent(); }
 	Parts.Reset();
+	Skirt = nullptr;
 	Materials.Reset();
 
 	const TCHAR* Path = Look.Body ? TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple.SKM_Quinn_Simple") : TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple");
@@ -151,7 +152,7 @@ void UKDLookComponent::Rebuild()
 		AddPart(Hats[Look.Slot], TEXT("head"), Own);
 		AddPart(Bags[Look.Slot], BagBones[Look.Slot], Own * 0.55f);
 	}
-	if (!bOver) { AddPart(Look.Top ? TEXT("SM_PaltoEtek") : TEXT("SM_MontEtek"), TEXT("pelvis"), Own); }
+	if (!bOver) { AddPart(Look.Top ? TEXT("SM_PaltoEtek") : TEXT("SM_MontEtek"), TEXT("pelvis"), Own); Skirt = Parts.Num() ? Parts.Last() : nullptr; }
 	if (Look.Scarf) { AddPart(TEXT("SM_Atki"), TEXT("neck_01"), Own * 0.8f); }
 	if (Look.Hair == 4 && Look.Slot != 2) // Kapusonun altinda topuz gorunmez.
 	 { AddPart(TEXT("SM_Topuz"), TEXT("head"), Hair); }
@@ -162,6 +163,7 @@ void UKDLookComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 {
 	Super::TickComponent(DeltaTime, TickType, Fn);
 	if (!Mesh) { return; }
+	if (Skirt) { Skirt->SetHiddenInGame(Anim.Sit > 0.f); }
 	const AKDGameState* GS = GetWorld()->GetGameState<AKDGameState>();
 	const float Rain = GS ? GS->GetRain() : 0.f;
 
@@ -176,7 +178,7 @@ void UKDLookComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 		const FVector From = GetOwner()->GetActorLocation() + FVector(0, 0, 100);
 		bExposed = !GetWorld()->LineTraceSingleByChannel(Hit, From, From + FVector(0, 0, 6000), ECC_Visibility, Q);
 	}
-	const bool bRained = bExposed && Rain > 0.05f;
+	const bool bRained = bExposed && !bCovered && Rain > 0.05f;
 	Wet = FMath::Clamp(Wet + DeltaTime * (bRained ? Rain / 25.f : -1.f / 60.f), 0.f, 1.f);
 
 	// Kisa jestler: yorgunken esneme, yagmurda alni siper etme.
@@ -187,7 +189,7 @@ void UKDLookComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 		if (Clock < -Length) { Clock = FMath::FRandRange(Every * 0.7f, Every * 1.4f); }
 		Out = Clock < 0.f ? FMath::Sin(FMath::Clamp(-Clock / Length, 0.f, 1.f) * PI) : 0.f;
 	};
-	const bool bFree = !Anim.bHands && !Anim.bLying && Anim.Talk <= 0.f && Anim.Work <= 0.f;
+	const bool bFree = !Anim.bHands && !Anim.bLying && Anim.Talk <= 0.f && Anim.Work <= 0.f && Anim.Eat + Anim.Phone + Anim.Umbrella <= 0.f;
 	Gesture(YawnAt, Anim.Yawn, bFree && Anim.Tired > 0.45f && Anim.Speed < 10.f, 11.f, 2.4f);
 	Gesture(ShieldAt, Anim.Shield, bFree && bRained && Anim.Yawn <= 0.f, 9.f, 2.2f);
 

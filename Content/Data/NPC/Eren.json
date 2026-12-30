@@ -1,0 +1,278 @@
+{
+ "Id": "Eren",
+ "Name": "Eren Aksoy",
+ "Title": "aracı",
+ "Age": 33,
+ "Look": {
+  "Slot": 8,
+  "Body": 0,
+  "Skin": 1,
+  "Eyes": 2,
+  "Hair": 3,
+  "HairColor": 3,
+  "Beard": 2,
+  "Top": 1,
+  "Pants": 1,
+  "Shoes": 0,
+  "Scarf": 0
+ },
+ "Outfit": "Kendi",
+ "Home": "Ev.Eren",
+ "Shelter": "Lokanta.Kose",
+ "WalkSpeed": 160,
+ "StartTrust": 30,
+ "Traits": {
+  "Honesty": 3,
+  "Patience": 3,
+  "Social": 6,
+  "Risk": 9,
+  "Diligence": 5,
+  "Courage": 6,
+  "TrustEase": 2
+ },
+ "Routine": [
+  {
+   "Days": "hepsi",
+   "At": "07.00",
+   "Place": "Ev.Eren",
+   "Act": "Uyu"
+  },
+  {
+   "Days": "hepsi",
+   "At": "11.00",
+   "Place": "Carsi.Tezgah",
+   "Act": "Alisveris"
+  },
+  {
+   "Days": "hepsi",
+   "At": "12.30",
+   "Place": "Lokanta.Kose",
+   "Act": "Ye"
+  },
+  {
+   "Days": "hepsi",
+   "At": "14.00",
+   "Place": "Rihtim.Bank",
+   "Act": "Mola"
+  },
+  {
+   "Days": "hepsi",
+   "At": "17.30",
+   "Place": "Lokanta.Kose",
+   "Act": "Mola"
+  },
+  {
+   "Days": "hepsi",
+   "At": "22.15",
+   "Place": "Iskele.Bas",
+   "Act": "Bekle"
+  },
+  {
+   "Days": "hepsi",
+   "At": "01.45",
+   "Place": "Ev.Eren",
+   "Act": "Ev"
+  },
+  {
+   "Days": "hepsi",
+   "At": "02.30",
+   "Place": "Ev.Eren",
+   "Act": "Uyu"
+  }
+ ],
+ "Greet": [
+  {
+   "If": [
+    "siparis:eren_gece=1",
+    "saat>=1335"
+   ],
+   "Text": "Sandık nerede? Burada durup denizi izlemiyorum."
+  },
+  {
+   "If": [
+    "siparis:eren_gece=1"
+   ],
+   "Text": "Burada değil. Gece, Kırık İskele'de."
+  },
+  {
+   "If": [
+    "borc>0",
+    "borc_kalan<0"
+   ],
+   "Text": "Borcunun günü geçti. Ben hatırlatmayı sevmem, sen de sevmezsin."
+  },
+  {
+   "If": [
+    "hatira:soz_bozuldu"
+   ],
+   "Text": "Bir kere söz verip tutmadın. Sana artık yalnız küçük işlerim var."
+  },
+  {
+   "If": [
+    "hatira:borc_odendi"
+   ],
+   "Text": "Ödedin, hem de gününde. Seninle iş yapılır."
+  },
+  {
+   "If": [
+    "guven>=60"
+   ],
+   "Text": "Güvendiğim az, sen o azın içindesin. Söyle."
+  },
+  {
+   "If": [
+    "ilk"
+   ],
+   "Text": "Seni tanımıyorum. Tanımadığımla hava konuşurum."
+  },
+  {
+   "If": [],
+   "Text": "Kısa ve alçak sesle."
+  }
+ ],
+ "Choices": [
+  {
+   "Node": "ana",
+   "If": [
+    "siparis:eren_fener=0",
+    "guven>=25",
+    "suphe<50"
+   ],
+   "Text": "Temiz bir işin var mı? (Fenerci'den Cem'e parça, {ucret:eren_fener} lira)",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Parça Fenerci'nin kapısında. Yarın 17.00'ye kadar Cem'in elinde olsun. Faturası var, merak etme."
+    }
+   ],
+   "Do": [
+    "siparis:eren_fener"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "siparis:eren_gece=0",
+    "saat<1500",
+    "guven>=40",
+    "tutulan>=1",
+    "!hatira:soz_bozuldu"
+   ],
+   "Text": "Daha çok kazandıran bir şey? (Gece işi, {ucret:eren_gece} lira, yasa dışı)",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Balıkhane'nin arkasında mühürlü bir sandık. Gece Kırık İskele'ye getir, 01.30'dan önce. Kimse seni o sandıkla görmesin. Görürse beni tanımıyorsun."
+    }
+   ],
+   "Do": [
+    "siparis:eren_gece"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "siparis:eren_gece=0",
+    "tutulan=0"
+   ],
+   "Text": "Daha çok kazandıran bir şey?",
+   "Say": [
+    {
+     "If": [
+      "hatira:soz_bozuldu"
+     ],
+     "Text": "Sözünü tutmayana gece işi vermem."
+    },
+    {
+     "If": [],
+     "Text": "Önce temiz bir işimi bitir. Sonra bakarız."
+    }
+   ],
+   "Do": [],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "borc=0",
+    "guven>=35",
+    "!hatira:borc_gecikti"
+   ],
+   "Text": "Borç verir misin? ({borc_tutar} lira al, üç günde {borc_geri} öde)",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Say. Üçüncü günün sonunda {borc_geri}. Geç kalırsan rakam değil, ben değişirim."
+    }
+   ],
+   "Do": [
+    "borc_al"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "borc>0"
+   ],
+   "Text": "Borcumu ödeyeyim. ({borc} lira)",
+   "Say": [
+    {
+     "If": [
+      "borc_kalan>=0"
+     ],
+     "Text": "Tam gününde. Bunu unutmam."
+    },
+    {
+     "If": [],
+     "Text": "Geç ama tam. Bir daha olmasın."
+    }
+   ],
+   "Do": [
+    "borc_ode"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "!bugun:sohbet"
+   ],
+   "Text": "Nasılsın, işler nasıl?",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Soru sorana genelde cevap vermem. Ama iyiyim."
+    }
+   ],
+   "Do": [
+    "olay:sohbet"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [],
+   "Text": "Seni görmedim.",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Ben de seni."
+    }
+   ],
+   "Do": [],
+   "Goto": "bitir"
+  }
+ ],
+ "React": [
+  {
+   "Event": "koli_dusurdu",
+   "Lines": [
+    "Gürültü sevmem."
+   ]
+  }
+ ],
+ "Umbrella": true
+}

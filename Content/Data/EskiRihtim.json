@@ -1,7 +1,7 @@
 {
 	"places": [
 		{ "id": "Pansiyon",  "label": "Pansiyon",         "x": 20,  "y": 70 },
-		{ "id": "Lokanta",   "label": "Cemal'in Lokantası", "x": 65, "y": 37 },
+		{ "id": "Lokanta",   "label": "Selin'in Lokantası", "x": 65, "y": 37 },
 		{ "id": "Depo",      "label": "Depo",             "x": 115, "y": 3 },
 		{ "id": "Balikhane", "label": "Balıkhane",        "x": 5,   "y": 0 },
 		{ "id": "Depo7",     "label": "Depo 7 (kiralık)", "x": 72,  "y": 3 },

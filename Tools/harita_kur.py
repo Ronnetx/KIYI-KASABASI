@@ -6,7 +6,9 @@ Yeniden calistirmak haritayi SIFIRDAN kurar, elle yapilan degisiklikler silinir.
 import json
 import math
 import os
+import sys
 import unreal
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 MAP = "/Game/Maps/EskiRihtim"
 MATS = "/Game/Materials"
@@ -17,28 +19,8 @@ assets = unreal.EditorAssetLibrary
 CUBE = unreal.load_asset("/Engine/BasicShapes/Cube.Cube")
 
 
-def material(name, hex_color, rough=0.85, glow=0.0):
-    path = f"{MATS}/{name}"
-    if assets.does_asset_exist(path):
-        assets.delete_asset(path)
-    mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
-        name, MATS, unreal.Material, unreal.MaterialFactoryNew())
-    lib = unreal.MaterialEditingLibrary
-    rgb = [int(hex_color[i:i + 2], 16) / 255 for i in (0, 2, 4)]
-    lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
-    color = lib.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -400, 0)
-    color.set_editor_property("constant", unreal.LinearColor(*lin, 1))
-    lib.connect_material_property(color, "", unreal.MaterialProperty.MP_BASE_COLOR)
-    r = lib.create_material_expression(mat, unreal.MaterialExpressionConstant, -400, 200)
-    r.set_editor_property("r", rough)
-    lib.connect_material_property(r, "", unreal.MaterialProperty.MP_ROUGHNESS)
-    if glow:
-        g = lib.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -400, 350)
-        g.set_editor_property("constant", unreal.LinearColor(*[c * glow for c in lin], 1))
-        lib.connect_material_property(g, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
-    lib.recompile_material(mat)
-    assets.save_asset(path)
-    return mat
+def mat(name):
+    return unreal.load_asset(f"{MATS}/{name}")
 
 
 def expr(mat, cls, x, y, **props):
@@ -49,9 +31,15 @@ def expr(mat, cls, x, y, **props):
 
 
 def fresh(name, cls=unreal.Material, factory=None):
+    """Varlik varsa yerinde bosaltilir. Silip kurmak, ornekleri veya haritasi olan malzemede calismaz."""
     path = f"{MATS}/{name}"
-    if assets.does_asset_exist(path):
-        assets.delete_asset(path)
+    old = unreal.load_asset(path) if unreal.EditorAssetLibrary.does_asset_exist(path) else None
+    if old and isinstance(old, unreal.Material):
+        unreal.MaterialEditingLibrary.delete_all_material_expressions(old)
+        return old
+    if old:
+        unreal.MaterialEditingLibrary.clear_all_material_instance_parameters(old)
+        return old
     return unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, MATS, cls, factory or unreal.MaterialFactoryNew())
 
 
@@ -143,39 +131,7 @@ else{
 return float4(c,r);
 """
 
-NOISE = """
-struct F{ float h(float2 p){return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453);}
-float n(float2 p){float2 i=floor(p),f=frac(p);f=f*f*(3-2*f);return lerp(lerp(h(i),h(i+float2(1,0)),f.x),lerp(h(i+float2(0,1)),h(i+1),f.x),f.y);} };
-F q; float2 p=W.xy/100;
-float big=q.n(p*0.45)*0.65+q.n(p*1.3)*0.35;
-"""
-
-
-def ground(name, hex_color, stone=True):
-    """Dis zemin: tas sirasi, islaninca koyulasir ve cukurlarda su birikir."""
-    mat = fresh(name)
-    col = lin(hex_color)
-    w = expr(mat, unreal.MaterialExpressionWorldPosition, -900, 0)
-    wet = expr(mat, unreal.MaterialExpressionCollectionParameter, -900, 200, collection=unreal.load_asset(f"{MATS}/MPC_Dunya"), parameter_name="Islaklik")
-    code = NOISE + f"""
-float3 c=float3({col[0]:.4f},{col[1]:.4f},{col[2]:.4f})*(0.82+0.36*big);
-float2 g=p*float2(1.6,2.6); g.x+=0.5*frac(floor(g.y)*0.5)*2; float2 e=abs(frac(g)-0.5);
-float joint=saturate((max(e.x,e.y)-0.465)*40); c*=1-0.38*joint*{1 if stone else 0};
-c*=0.94+0.12*q.h(floor(g));
-float pud=smoothstep(0.56,0.63,big)*smoothstep(0.25,0.8,I);
-c*=lerp(1,0.5,I); c=lerp(c,c*0.45,pud);
-return float4(c,lerp(lerp(0.82,0.38,I),0.04,pud));"""
-    custom(mat, code, {"W": w, "I": wet})
-    return finish(mat)
-
-
 def special_materials():
-    mpc = fresh("MPC_Dunya", unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
-    s = unreal.CollectionScalarParameter()
-    s.set_editor_property("parameter_name", "Islaklik")
-    s.set_editor_property("default_value", 0.0)
-    mpc.set_editor_property("scalar_parameters", [s])
-    assets.save_asset(f"{MATS}/MPC_Dunya")
     lib = unreal.MaterialEditingLibrary
 
     mat = fresh("M_Karakter")
@@ -194,16 +150,6 @@ def special_materials():
     mat = fresh("M_Parca")
     custom(mat, "float n=frac(sin(dot(floor(W/0.8),float3(12.99,78.23,37.72)))*43758.55); return float4(Renk*0.62*(0.9+0.16*n)*lerp(1,0.5,Islak),lerp(0.9,0.3,Islak));",
            {"W": expr(mat, unreal.MaterialExpressionVertexNormalWS, -900, -200), "Renk": vec(mat, "Renk", 0), "Islak": num(mat, "Islak", 200)})
-    finish(mat)
-
-    mat = fresh("M_Yagmur")
-    mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
-    mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
-    mat.set_editor_property("used_with_instanced_static_meshes", True)
-    e = expr(mat, unreal.MaterialExpressionConstant3Vector, -400, 0, constant=unreal.LinearColor(0.30, 0.36, 0.40, 1))
-    o = expr(mat, unreal.MaterialExpressionConstant, -400, 200, r=0.22)
-    lib.connect_material_property(e, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
-    lib.connect_material_property(o, "", unreal.MaterialProperty.MP_OPACITY)
     finish(mat)
 
 
@@ -260,6 +206,57 @@ def hollow(x0, x1, y0, y1, z0, z1, mat, folder, name, door=None, top=None):
     box(x0, x1, y0, y1, z1, top or z1 + 0.3, mat, folder, name + " tavan")
 
 
+def seat(x, y, yaw, m, folder):
+    a = prop("SM_Iskemle", x, y, 0.02, yaw, m["ahsap"], folder, "Iskemle")
+    # Oturan NPC iskemlenin ustune yurur: govdeyi ve yol agini engellemez.
+    a.static_mesh_component.set_collision_profile_name("NoCollision")
+
+
+def life(m):
+    """NPC'lerin calistigi, yemek yedigi yerler. Noktalar Content/Data/NPC/Kurallar.json ile ayni."""
+    f = "Lokanta ici"
+    box(58, 74, 48, 68.5, 0, 10, m["siva"], f, "Lokanta arka")
+    box(58, 58.25, 38, 48, 0, 3.4, m["siva"], f, "Lokanta bati")
+    box(73.75, 74, 38, 48, 0, 3.4, m["siva"], f, "Lokanta dogu")
+    box(58, 74, 38, 48, 3.4, 10, m["siva"], f, "Lokanta ust")
+    wall(58.25, 66.6, 38, 38.25, 0, 3.4, m["siva"], f, "Lokanta on", door=(64, 65.1, 2.2))
+    box(66.6, 73.2, 38, 38.25, 0, 0.9, m["siva"], f, "Vitrin alti")
+    box(66.6, 73.2, 38, 38.25, 2.6, 3.4, m["siva"], f, "Vitrin ustu")
+    box(73.2, 73.75, 38, 38.25, 0, 3.4, m["siva"], f, "Vitrin yani")
+    box(58.25, 73.75, 38, 48, 0, 0.02, m["ahsap"], f, "Lokanta zemini")
+    box(60, 67.4, 44, 44.55, 0, 1.02, m["ahsap"], f, "Lokanta tezgahi")
+    box(59, 63, 47.2, 48, 0, 0.95, m["arduvaz"], f, "Ocak")
+    box(64.4, 67, 47.5, 48, 1.3, 1.36, m["ahsap"], f, "Tabak rafi")
+    for x, y in ((60.5, 41), (69, 41), (72.05, 44.6)):
+        prop("SM_LokantaMasasi", x, y, 0.02, 0, m["ahsap"], f, "Lokanta masasi")
+        for dx, yaw in ((-0.85, 0), (0.85, 180)):
+            seat(x + dx, y, yaw, m, f)
+    for x in (62, 70):
+        lamp_in(x, 42.5, 2.9, 9, 9, f"Lokanta lambasi {x}", "F0A95A")
+    f = "Tamirhane ici"
+    box(24, 44, 18, 32, 0, 7, m["pas"], f, "Tamirhane arka")
+    hollow(24, 44, 4, 18, 0, 5, m["pas"], f, "Tamirhane", door=(33, 37, 3.4), top=7)
+    box(24.25, 43.75, 4, 17.75, 0, 0.02, m["beton"], f, "Tamirhane zemini")
+    prop("SM_Masa", 26.2, 13, 0.02, 0, m["ahsap"], f, "Tamir tezgahi")
+    prop("SM_Raf", 41.5, 17.3, 0.02, 90, m["arduvaz"], f, "Parca rafi")
+    box(33.2, 35.4, 9, 11, 0.45, 0.6, m["arduvaz"], f, "Lift")
+    lamp_in(29, 12, 4.2, 14, 11, "Tamirhane lambasi", "F2B65A")
+    lamp_in(39, 11, 4.2, 14, 11, "Tamirhane lambasi 2", "F2B65A")
+    f = "Depo ici"
+    prop("SM_LokantaMasasi", 128.5, 27, 0.02, 0, m["ahsap"], f, "Mola masasi")
+    seat(127.65, 27, 0, m, f)
+    seat(129.35, 27, 180, m, f)
+    box(98.6, 99.6, 19.4, 20.6, 0, 1.2, m["arduvaz"], f, "Kantar")
+    f = "Depo 7 ici"
+    thing("KDShelf", 78, 26.2, 0.02, 90, f, "Paket rafi", letter=4)
+    f = "NPC evleri"
+    for x, y, z, name in ((34.5, 71.42, ARKA, "Murat"), (49.5, 71.42, ARKA, "Deniz"), (129.5, 71.42, ARKA, "Cem"), (60.1, 37.92, 0, "Selin")):
+        box(x, x + 1, y, y + 0.1, z, z + 2.1, m["kapi"], f, name + " ev kapisi")
+    box(147.42, 147.52, 19.5, 20.5, 0, 2.1, m["kapi"], f, "Eren ev kapisi")
+    nav = place(unreal.NavMeshBoundsVolume, 75, 40, 3.5, "Yol agi", "Yol agi siniri")
+    nav.set_actor_scale3d(unreal.Vector(96, 64, 6))
+
+
 def wall(x0, x1, y0, y1, z0, z1, mat, folder, name, door=None):
     if not door:
         return box(x0, x1, y0, y1, z0, z1, mat, folder, name)
@@ -300,7 +297,6 @@ def interiors(m):
     for i in range(12):
         col = i % 2
         thing("KDCrate", 121 + 4 * col, 6.5 + 1.2 * i, 0.18, 0, f, f"Koli {i + 1:02d} {'ABCD'[i // 2 % 4]}", letter=i // 2 % 4)
-    thing("KDForeman", 106, 10, 0.02, 0, f, "Riza")
     thing("KDBench", 106.8, 10, 0.02, 180, f, "Irsaliye tezgahi")
 
     f = "Pansiyon ici"
@@ -352,24 +348,14 @@ def build():
     else:
         levels.new_level(MAP)
     special_materials()
-    tas = ground("M_Tas", "6E7476")
-    tas2 = ground("M_TasAcik", "8A8F8C")
-    beton = material("M_Beton", "6A6964", 0.7)
-    material("M_Koli", "8F6E45", 0.85)
-    siva = material("M_Siva", "B9AE98")
-    siva2 = material("M_SivaKoyu", "8C8474")
-    arduvaz = material("M_Arduvaz", "56656E")
-    pas = material("M_Pas", "8A5238")
-    ahsap = material("M_Ahsap", "6B5238")
-    kapi = material("M_Kapi", "4A3426")
-    deniz = material("M_Deniz", "2F4A5C", 0.08)
-    pencere = material("M_Pencere", "F2B65A", 0.5, 1.2)
-    material("M_Petrol", "1E6F6A")  # yalnizca Selin ve kacak yuk
+    tas, tas2, beton, siva, siva2, arduvaz, pas, ahsap, kapi, pencere = (mat(n) for n in (
+        "M_Tas", "M_TasAcik", "M_Beton", "M_Siva", "M_SivaKoyu", "M_Arduvaz", "M_Pas", "M_Ahsap", "M_Kapi", "M_Pencere"))
+    if not tas:
+        raise RuntimeError("Malzemeler yok: once Tools/harita.ps1 -Malzeme")
 
     # --- Zemin ve yollar
     z = "Zemin"
     box(-20, 170, -5, 100, -1, 0, tas, z, "Zemin")
-    box(-1000, 1200, -1500, -5, -3.0, -1.6, deniz, z, "Deniz", solid=False)
     box(2.5, 142.5, -5, -4.6, 0, 0.25, tas2, z, "Rihtim kenari bati")
     ramp_north(2.5, 7.5, 38, 68.5, ARKA, tas2, z, "Bati Yokusu")
     ramp_north(38, 42, 38, 68.5, ARKA, tas2, z, "Avlu gecidi")
@@ -388,12 +374,12 @@ def build():
     b = "Binalar"
     for x0, x1, y0, y1, h, m, name in [
         (-14, 2.5, -5, 9, 7, arduvaz, "Balikhane"),
-        (7.5, 24, 4, 32, 9, siva, "Rihtim evi 1"), (24, 44, 4, 32, 7, pas, "Antrepo 1"),
+        (7.5, 24, 4, 32, 9, siva, "Rihtim evi 1"), 
         (44, 66, 4, 27, 10, siva2, "Rihtim evi 2"), 
         (84, 98, 4, 32, 9, siva, "Rihtim evi 3"),
         (132, 142.5, 4, 32, 8, pas, "Antrepo 2"),
         (7.5, 22, 38, 68.5, 11, siva2, "Carsi evi 1"), (22, 38, 38, 68.5, 10, siva, "Carsi evi 2"),
-        (42, 58, 38, 68.5, 11, siva2, "Carsi evi 3"), (58, 74, 38, 68.5, 10, siva, "Lokanta"),
+        (42, 58, 38, 68.5, 11, siva2, "Carsi evi 3"), 
         (74, 92, 38, 68.5, 12, arduvaz, "Carsi evi 4"), (92, 112, 38, 68.5, 12.5, siva2, "Carsi evi 5"),
         (112, 132, 38, 68.5, 11.5, siva, "Carsi evi 6"), (132, 142.5, 38, 68.5, 10, siva2, "Fenerci"),
         (2.5, 12, 71.5, 86, 11, siva, "Gecit evi 1"),
@@ -406,17 +392,12 @@ def build():
     # --- Kapilar ve pencereler. Bolgesel yukseklik kapi esigidir.
     k = "Kapilar"
     box(2.4, 2.7, -1.5, 1.5, 0, 3, kapi, k, "Balikhane kapisi")
-    box(64, 66, 37.8, 38.1, 0, 2.4, kapi, k, "Lokanta kapisi")
     box(142.4, 142.6, 43.3, 44.7, 0, 2.3, kapi, k, "Fenerci kapisi")
     p = "Pencereler"
-    for x in (59, 61.5, 67.5, 70, 72.5):
-        box(x, x + 1.6, 37.9, 38.05, 1, 2.6, pencere, p, f"Lokanta penceresi {x}")
-    for x in (11, 17, 26, 33, 47, 53, 80, 87, 97, 106, 118, 126):
-        box(x, x + 1.1, 37.9, 38.05, 4.2, 5.6, pencere if x % 2 else kapi, p, f"Carsi penceresi {x}")
-    box(23, 24.2, 71.4, 71.55, ARKA + 3.2, ARKA + 4.6, pencere, p, "Pansiyon odasi penceresi")
-    box(142.4, 142.55, 40.5, 41.6, 1.1, 2.3, pencere, p, "Fenerci penceresi")
 
-    interiors({"arduvaz": arduvaz, "siva": siva, "siva2": siva2, "beton": beton, "ahsap": ahsap, "pas": pas})
+    m = {"arduvaz": arduvaz, "siva": siva, "siva2": siva2, "beton": beton, "ahsap": ahsap, "pas": pas, "kapi": kapi}
+    interiors(m)
+    life(m)
 
     # --- Kirik Iskele
     i = "Kirik Iskele"
@@ -434,6 +415,11 @@ def build():
         side = 36.9 if (x // 2) % 2 else 33.1
         box(x, x + 2.4, side - .7, side + .7, 0, 1.0, ahsap, e, "Tezgah")
         box(x - .2, x + 2.6, side - .9, side + .9, 2.3, 2.45, pas, e, "Tente")
+
+    # Mahallenin giydirilmesi ayri dosyada. Cati yuksekligi, gorunmez sinirlardan once cikarilir.
+    import cevre_kur
+    cevre_kur.dress()
+    cevre_kur.bake_roofs()
 
     # --- Gorunmez sinirlar: denize dusmeyi onler
     g = "Sinirlar"
@@ -475,4 +461,5 @@ def build():
     unreal.log(f"HARITA KURULDU: {len(actors.get_all_level_actors())} aktor")
 
 
-build()
+if __name__ == "__main__":
+    build()

@@ -39,6 +39,13 @@ protected:
 	void BuildLoad(AKDCharacter& Pawn);
 	void BuildCoop(AKDCharacter& Pawn);
 	void BuildLook();
+	/** Ekonomi ve isletme: kira, ekipman, uretim, siparis, calisan, gun sonu. */
+	void BuildBiz(AKDCharacter& Pawn);
+	/** Sehir yasami: A-H senaryolari, siparis, calisan, sohbet. */
+	void BuildNpc(AKDCharacter& Pawn);
+	/** Cevre, isik ve hava. Atmosphere/KDAtmosTest.cpp */
+	void BuildAtmos(AKDCharacter& Pawn);
+	bool KDMaterialOk() const;
 	void Press(const FKey& Key, bool bHold = false);
 	void AimAt(const FVector& Point);
 	void Add(const FString& Name, TFunction<void()> Begin, TFunction<bool()> Done, float Limit = 6.f);

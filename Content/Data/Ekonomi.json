@@ -1,0 +1,56 @@
+{
+ "TimeByBand": [1.0, 1.1, 1.3, 1.6],
+ "QualityByBand": [0, -3, -12, -25],
+ "RentEvery": 7,
+ "WorkerPay": 40,
+ "WorkerFrom": "17.30",
+ "WorkerUntil": "21.00",
+ "SuspicionLimit": 50,
+ "SuspicionDaily": 15,
+ "Jobs": [
+  { "Id": "depo", "Name": "Depo", "Playable": true, "Tasks": 3, "PerTask": 10, "BonusAt": 95, "Bonus": 10, "Ranks": [ { "Name": "Depo çalışanı", "Pay": 90 }, { "Name": "Kıdemli depocu", "Pay": 110 }, { "Name": "Vardiya sorumlusu", "Pay": 135 } ] },
+  { "Id": "tamirhane", "Name": "Tamirhane", "Tasks": 3, "PerTask": 15, "BonusAt": 90, "Bonus": 15, "Ranks": [ { "Name": "Çırak", "Pay": 80 }, { "Name": "Kalfa", "Pay": 115 }, { "Name": "Usta", "Pay": 150 } ] },
+  { "Id": "restoran", "Name": "Restoran", "Tasks": 6, "PerTask": 6, "BonusAt": 85, "Bonus": 20, "Ranks": [ { "Name": "Komi", "Pay": 80 }, { "Name": "Garson", "Pay": 100 }, { "Name": "Salon sorumlusu", "Pay": 130 } ] },
+  { "Id": "kurye", "Name": "Kurye", "Playable": true, "Tasks": 1, "PerTask": 40, "BonusAt": 101, "Bonus": 0, "Ranks": [ { "Name": "Kurye", "Pay": 40 } ] },
+  { "Id": "kacak", "Name": "Gece işi", "Playable": true, "Legal": false, "Tasks": 1, "PerTask": 120, "BonusAt": 101, "Bonus": 0, "PayMin": 0.8, "PayMax": 1.4, "Suspicion": 25, "RepLoss": 4, "Ranks": [ { "Name": "Tanımadığın biri", "Pay": 120 } ] }
+ ],
+ "Materials": [
+  { "Id": "ambalaj", "Name": "Ambalaj", "Label": "AMB", "Units": 4, "Price": 20 },
+  { "Id": "gida", "Name": "Kuru gıda", "Label": "GIDA", "Units": 3, "Price": 30 },
+  { "Id": "cam", "Name": "Cam eşya", "Label": "CAM", "Units": 3, "Price": 60 },
+  { "Id": "parca", "Name": "Yedek parça", "Label": "PRÇ", "Units": 4, "Price": 120 }
+ ],
+ "Products": [
+  { "Id": "kuru", "Name": "Kuru gıda paketi", "Materials": [ { "Id": "ambalaj", "Count": 1 }, { "Id": "gida", "Count": 1 } ], "Seconds": 20, "Price": 60, "Quality": 80 },
+  { "Id": "kirilacak", "Name": "Kırılacak eşya paketi", "Materials": [ { "Id": "ambalaj", "Count": 2 }, { "Id": "cam", "Count": 1 } ], "Seconds": 30, "Price": 95, "Quality": 75 },
+  { "Id": "teknik", "Name": "Yedek parça paketi", "Materials": [ { "Id": "ambalaj", "Count": 1 }, { "Id": "parca", "Count": 1 } ], "Seconds": 35, "Equipment": "tarti", "Price": 120, "Quality": 75 }
+ ],
+ "Equipment": [
+  { "Id": "masa", "Name": "Paketleme masası", "Use": "Paket hazırlanır, aynı anda bir iş", "Model": "SM_PaketMasasi", "Material": "M_Ahsap", "Price": 150, "Upkeep": 2, "HalfX": 38, "HalfY": 72, "Station": true, "Max": [1, 2, 3] },
+  { "Id": "raf", "Name": "Metal raf", "Use": "6 koli veya paket saklar", "Model": "SM_Raf", "Material": "M_Pas", "Price": 90, "Upkeep": 0, "HalfX": 28, "HalfY": 118, "Slots": 6, "Max": [1, 2, 3] },
+  { "Id": "tarti", "Name": "Elektronik tartı", "Use": "Kaliteyi 10 artırır, yedek parça paketi için şarttır", "Model": "SM_Tarti", "Material": "M_Arduvaz", "Price": 120, "Upkeep": 3, "HalfX": 32, "HalfY": 32, "Quality": 10, "Max": [1, 1, 2] }
+ ],
+ "Levels": [
+  { "Name": "Küçük atölye", "Cost": 0, "Workers": 0, "Rent": 100, "Speed": 1.0, "X0": 73, "Y0": 6.5, "X1": 82.3, "Y1": 16 },
+  { "Name": "Büyüyen atölye", "Cost": 400, "Packages": 6, "Rep": 55, "Workers": 1, "Rent": 150, "Speed": 1.0, "X0": 73, "Y0": 6.5, "X1": 82.3, "Y1": 20.5 },
+  { "Name": "Genişletilmiş işletme", "Cost": 900, "Packages": 20, "Rep": 65, "Workers": 2, "Rent": 220, "Speed": 0.85, "X0": 73, "Y0": 6.5, "X1": 82.3, "Y1": 24.5 }
+ ],
+ "Props": [
+  { "Model": "Cube", "Material": "M_Kapi", "X": 77.6, "Y": 16.1, "Z": 0.03, "SX": 9.3, "SY": 0.08, "SZ": 0.02, "From": 1, "To": 1 },
+  { "Model": "Cube", "Material": "M_Kapi", "X": 77.6, "Y": 20.6, "Z": 0.03, "SX": 9.3, "SY": 0.08, "SZ": 0.02, "From": 2, "To": 2 },
+  { "Model": "Cube", "Material": "M_Pas", "X": 81.6, "Y": 18.4, "Z": 0.62, "SX": 1.6, "SY": 2.6, "SZ": 1.2, "From": 1, "To": 1, "Solid": true },
+  { "Model": "Cube", "Material": "M_Pas", "X": 81.6, "Y": 22.8, "Z": 0.62, "SX": 1.6, "SY": 2.6, "SZ": 1.2, "From": 1, "To": 2, "Solid": true },
+  { "Model": "Cube", "Material": "M_Siva", "X": 77, "Y": 26.7, "Z": 3.6, "SX": 9, "SY": 0.06, "SZ": 1.4, "From": 2, "To": 3 },
+  { "X": 80, "Y": 18, "Z": 4.6, "Candela": 22, "From": 2, "To": 3 },
+  { "Model": "Cube", "Material": "M_Ahsap", "X": 77.6, "Y": 15.5, "Z": 0.025, "SX": 9.3, "SY": 18, "SZ": 0.01, "From": 3, "To": 3 },
+  { "X": 74.5, "Y": 22, "Z": 4.6, "Candela": 22, "From": 3, "To": 3 }
+ ],
+ "Orders": [
+  { "Id": "selin_kuru", "Customer": "Selin", "Product": "kuru", "Count": 1, "Pay": 60, "Due": "21.00", "MinQuality": 50, "Level": 1, "Rep": 25, "Trust": 40 },
+  { "Id": "selin_ikili", "Customer": "Selin", "Product": "kuru", "Count": 2, "Pay": 130, "Due": "21.00", "DueDays": 1, "MinQuality": 60, "Level": 1, "Rep": 50, "Trust": 40, "Kept": 1 },
+  { "Id": "selin_tabak", "Customer": "Selin", "Product": "kirilacak", "Count": 2, "Pay": 205, "Due": "21.00", "DueDays": 1, "MinQuality": 70, "Level": 2, "Rep": 55, "Trust": 45, "Kept": 2 },
+  { "Id": "cem_parca", "Customer": "Cem", "Product": "teknik", "Count": 1, "Pay": 130, "Due": "18.30", "DueDays": 1, "MinQuality": 75, "Level": 2, "Rep": 55, "Trust": 35 },
+  { "Id": "murat_toplu", "Customer": "Murat", "Product": "kuru", "Count": 4, "Pay": 280, "Due": "16.30", "DueDays": 2, "MinQuality": 70, "Level": 3, "Rep": 65, "Trust": 55 },
+  { "Id": "selin_buyuk", "Customer": "Selin", "Product": "kirilacak", "Count": 3, "Pay": 330, "Due": "21.00", "DueDays": 2, "MinQuality": 75, "Level": 3, "Rep": 65, "Trust": 50, "Kept": 4 }
+ ]
+}

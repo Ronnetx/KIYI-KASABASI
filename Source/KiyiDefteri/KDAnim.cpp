@@ -56,6 +56,7 @@ void FKDAnimProxy::PreUpdate(UAnimInstance* I, float DeltaSeconds)
 	In = L->Anim;
 	ToWorld = C->GetComponentTransform();
 
+	if (Time == 0.f) { Time = In.Seed; }
 	Time += DeltaSeconds;
 	auto Go = [DeltaSeconds](float& V, float To, float Speed) { V = FMath::FInterpTo(V, To, DeltaSeconds, Speed); };
 	if (In.bInAir && !bWasAir) { AirTime = 0.f; bJumpRestart = true; }
@@ -67,6 +68,11 @@ void FKDAnimProxy::PreUpdate(UAnimInstance* I, float DeltaSeconds)
 	Go(Look, In.bLookAt ? 1.f : 0.f, 5.f);
 	Go(TalkA, In.Talk, 6.f);
 	Go(WorkA, In.Work, 6.f);
+	Go(SitA, In.Sit, 5.f);
+	Go(EatA, In.Eat, 5.f);
+	Go(PhoneA, In.Phone, 4.f);
+	Go(UmbrellaA, In.Umbrella, 6.f);
+	if (In.Umbrella > 0.f) { HandR = ToWorld.InverseTransformPosition(In.HandR); }
 	if (In.bHands)
 	{
 		HandL = ToWorld.InverseTransformPosition(In.HandL);
@@ -78,7 +84,7 @@ void FKDAnimProxy::PreUpdate(UAnimInstance* I, float DeltaSeconds)
 
 	Move.SetPosition(FVector(In.Direction, In.Speed, 0.f));
 	// Yorgun oyuncu durup beklerken daha yavas nefes alir.
-	Move.SetPlayRate(In.Speed < 10.f ? 1.f - 0.35f * In.Tired : 1.f);
+	Move.SetPlayRate((In.Speed < 10.f ? 1.f - 0.35f * In.Tired : 1.f) * (In.Seed > 0.f ? 0.94f + 0.12f * FMath::Frac(In.Seed) : 1.f));
 }
 
 void FKDAnimProxy::UpdateAnimationNode(const FAnimationUpdateContext& Context)
@@ -207,11 +213,25 @@ bool FKDAnimProxy::Evaluate(FPoseContext& Output)
 		R.Limb(TEXT("thigh_r"), TEXT("calf_r"), TEXT("foot_r"), FootR.GetLocation() + FVector(0, 0, In.FootR * Ground), KneeR + FVector(-6, 60, 0), FootR.GetRotation(), 1.f);
 	}
 
+	// --- Oturma: kalca iskemle yuksekligine iner, ayaklar one basar.
+	if (SitA > 0.01f)
+	{
+		FTransform P = R.Get(Pelvis);
+		P.AddToTranslation(FVector(0.f, 0.f, -42.f * SitA));
+		R.Set(Pelvis, P);
+		for (float S : { 1.f, -1.f })
+		{
+			const FTransform& F = S > 0 ? FootL : FootR;
+			const FVector To = FMath::Lerp(F.GetLocation(), FVector(S * 14.f, 40.f + 4.f * S, R.Ref(TEXT("foot_l")).GetLocation().Z), SitA);
+			R.Limb(S > 0 ? TEXT("thigh_l") : TEXT("thigh_r"), S > 0 ? TEXT("calf_l") : TEXT("calf_r"), S > 0 ? TEXT("foot_l") : TEXT("foot_r"), To, To + FVector(S * 8.f, 40.f, 70.f), F.GetRotation(), 1.f);
+		}
+	}
+
 	// --- Omurga: yorgunluk, yuk, egilme ve bakis. Yerinde donuste govde kalcadan once doner.
 	const float Sway = FMath::Sin(Time * 0.9f) * 1.5f * In.Tired;
-	const float Bend = 13.f * In.Tired + Drop * 0.75f + 5.f * WorkA - 5.f * Hands * (1.f - Drop / 48.f) + FMath::Clamp(-In.Pitch, 0.f, 60.f) * 0.18f;
+	const float Bend = 13.f * In.Tired + Drop * 0.75f + 5.f * WorkA + 7.f * EatA - 5.f * Hands * (1.f - Drop / 48.f) + FMath::Clamp(-In.Pitch, 0.f, 60.f) * 0.18f;
 	for (const TCHAR* S : { TEXT("spine_01"), TEXT("spine_03"), TEXT("spine_05") }) { R.Turn(S, RotZ(In.TurnYaw / 3.f) * RotX(-Bend / 3.f + Sway * 0.3f)); }
-	float HeadPitch = FMath::Clamp(In.Pitch, -60.f, 50.f) * 0.65f - 14.f * In.Tired + 22.f * In.Yawn - 14.f * WorkA + Bend * 0.5f;
+	float HeadPitch = FMath::Clamp(In.Pitch, -60.f, 50.f) * 0.65f - 14.f * In.Tired + 22.f * In.Yawn - 14.f * WorkA - 20.f * PhoneA - 10.f * EatA + Bend * 0.5f;
 	float HeadYaw = 0.f;
 	const FVector Head = R.Get(R.Find(TEXT("head"))).GetLocation();
 	if (Look > 0.01f)
@@ -238,7 +258,21 @@ bool FKDAnimProxy::Evaluate(FPoseContext& Output)
 		Arm(1.f, HandL, FVector(-0.15f, 1.f, -0.25f), FVector(-1, 0, 0), Hands);
 		Arm(-1.f, HandR, FVector(0.15f, 1.f, -0.25f), FVector(1, 0, 0), Hands);
 	}
-	const float Free = 1.f - Hands;
+	if (UmbrellaA > 0.01f) { Arm(-1.f, HandR, FVector(0.1f, 0.9f, 0.4f), FVector(1, 0, 0), UmbrellaA * (1.f - Hands)); }
+	const float Free = 1.f - FMath::Max(Hands, UmbrellaA);
+	if (PhoneA > 0.01f)
+	{
+		const FVector C = R.Get(R.Find(TEXT("spine_04"))).GetLocation();
+		Arm(-1.f, C + FVector(-7.f, 30.f, 3.f + 0.6f * FMath::Sin(Time * 5.f)), FVector(0.3f, 0.5f, 0.8f), FVector(0, -1, 0.3f), PhoneA * Free);
+	}
+	if (EatA > 0.01f)
+	{
+		// Kasik tabaktan agza: alti saniyelik dongunun yarisinda.
+		const FVector C = R.Get(R.Find(TEXT("spine_03"))).GetLocation();
+		const float Up = FMath::Square(FMath::Max(0.f, FMath::Sin(Time * 1.7f)));
+		Arm(-1.f, FMath::Lerp(C + FVector(-14.f, 34.f, -6.f), HeadNow + FVector(-3.f, 17.f, 2.f), Up), FVector(0.6f, 0.6f, 0.2f), FVector(0, -0.3f, -1.f), EatA * Free);
+		Arm(1.f, C + FVector(16.f, 34.f, -8.f), FVector(-0.5f, 1.f, 0.f), FVector(0, 0, -1), EatA * (1.f - Hands));
+	}
 	if (In.Yawn > 0.01f) { Arm(-1.f, HeadNow + FVector(-1.f, 15.f, 2.f), FVector(0.8f, 0.1f, 0.6f), FVector(0, -1, 0), FMath::Min(1.f, In.Yawn * 1.6f) * Free); }
 	if (In.Shield > 0.01f) { Arm(-1.f, HeadNow + FVector(-9.f, 14.f, 14.f), FVector(1.f, 0.25f, 0.f), FVector(0, 0, -1), FMath::Min(1.f, In.Shield * 1.6f) * Free); }
 	if (WorkA > 0.01f)

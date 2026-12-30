@@ -1,22 +1,25 @@
 #include "KDProps.h"
 #include "KDCharacter.h"
 #include "KDGameMode.h"
+#include "NPC/KDNpc.h"
+#include "NPC/KDNpcData.h"
 #include "KDGameState.h"
 #include "KDModels.h"
 #include "KDPlayerState.h"
 #include "KDRules.h"
-#include "Components/BoxComponent.h"
-#include "Components/SkeletalMeshComponent.h"
+#include "Business/KDBusiness.h"
+#include "Business/KDStation.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Net/UnrealNetwork.h"
+#include "Online/KDTeam.h"
 
 namespace
 {
-	const TCHAR* Letters[] = { TEXT("A"), TEXT("B"), TEXT("C"), TEXT("D") };
-	const TCHAR* LetterOf(int32 L) { return Letters[FMath::Clamp(L, 0, 3)]; }
+	const TCHAR* Letters[] = { TEXT("A"), TEXT("B"), TEXT("C"), TEXT("D"), TEXT("7"), TEXT("P") };
+	const TCHAR* LetterOf(int32 L) { return Letters[FMath::Clamp(L, 0, 5)]; }
 	const AKDPlayerState* StateOf(const AKDCharacter& C) { return C.GetPlayerState<AKDPlayerState>(); }
 	FKDClock ClockOf(const AActor* A)
 	{
@@ -41,6 +44,8 @@ AKDInteractable::AKDInteractable()
 	bReplicates = true;
 	bAlwaysRelevant = true;
 	SetNetUpdateFrequency(10.f);
+	// Duran nesne agda uyur: durumu degisen her yer ForceNetUpdate cagirir, o da bir kez uyandirir.
+	NetDormancy = DORM_DormantAll;
 	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 	RootComponent = Root;
 }
@@ -71,7 +76,22 @@ void AKDShelf::OnConstruction(const FTransform& T)
 {
 	Super::OnConstruction(T);
 	Dress(Frame, TEXT("SM_Raf"), TEXT("M_Pas"));
-	Sign->SetText(FText::FromString(FString::Printf(TEXT("RAF %s"), LetterOf(Letter))));
+	Relabel();
+}
+
+// Sonradan kurulan rafin harfi istemciye ilk paketle gelir, yazi o zaman yenilenir.
+void AKDShelf::BeginPlay() { Super::BeginPlay(); Relabel(); }
+
+void AKDShelf::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(AKDShelf, Letter);
+	DOREPLIFETIME(AKDShelf, Serial);
+}
+
+void AKDShelf::Relabel()
+{
+	Sign->SetText(FText::FromString(FString::Printf(TEXT("%s %s"), Letter == 4 ? TEXT("PAKET") : TEXT("RAF"), LetterOf(Letter))));
 }
 
 FTransform AKDShelf::SlotAt(int32 Index) const
@@ -84,7 +104,7 @@ int32 AKDShelf::FreeSlot() const
 {
 	int32 Used = 0;
 	for (TActorIterator<AKDCrate> It(GetWorld()); It; ++It) { if (It->GetShelf() == this) { Used |= 1 << It->GetSlot(); } }
-	for (int32 i = 0; i < Slots; ++i) { if (!(Used & (1 << i))) { return i; } }
+	for (int32 i = 0; i < Capacity(); ++i) { if (!(Used & (1 << i))) { return i; } }
 	return INDEX_NONE;
 }
 
@@ -92,6 +112,8 @@ FString AKDShelf::Prompt(const AKDCharacter& Who, bool& bOk) const
 {
 	const AKDCrate* C = Who.GetHeld();
 	if (!C) { bOk = false; return FString(); }
+	if (C->Letter == 5) { bOk = false; return TEXT("Bu paket rafa değil, sahibine gidecek"); }
+	if (C->IsEquipment()) { bOk = false; return FString(); }
 	bOk = FreeSlot() != INDEX_NONE;
 	return bOk ? FString::Printf(TEXT("Raf %s: koliyi koy"), LetterOf(Letter)) : FString::Printf(TEXT("Raf %s dolu"), LetterOf(Letter));
 }
@@ -100,7 +122,8 @@ void AKDShelf::Use(AKDCharacter& Who)
 {
 	AKDCrate* C = Who.GetHeld();
 	AKDPlayerState* PS = Who.GetPlayerState<AKDPlayerState>();
-	if (!C || !PS) { return; }
+	if (!C || !PS || C->IsEquipment()) { return; }
+	if (C->Letter != Letter && (C->Letter > 3 || Letter > 3)) { Who.ClientTell(TEXT("Bu koli bu depoya ait değil.")); return; }
 	if (C->Letter != Letter)
 	{
 		const uint8 Bit = uint8(1 << Letter);
@@ -109,8 +132,11 @@ void AKDShelf::Use(AKDCharacter& Who)
 		Who.ClientTell(FString::Printf(TEXT("Yanlış raf: etikette %s yazıyor, bu raf %s.%s"), C->LetterText(), LetterOf(Letter), bFirst ? TEXT(" Hata yazıldı.") : TEXT("")));
 		return;
 	}
+	// Fisi yazilmis koli yeniden rafa konunca vardiyaya ikinci kez sayilmaz.
+	const bool bCounts = Letter < 4 && !C->IsSealed();
 	Who.PlaceOnShelf(*this, FreeSlot());
-	PS->AddShiftCrate();
+	if (bCounts) { PS->AddShiftCrate(); GetWorld()->GetGameState<AKDGameState>()->Team->AddCrew(PS); }
+	else if (Letter < 4) { return; } else { GetWorld()->GetGameState<AKDGameState>()->Biz->Touch(); }
 }
 
 // --- Koli
@@ -119,6 +145,7 @@ AKDCrate::AKDCrate()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	Box = AddMesh(TEXT("Box"));
+	Box->SetCanEverAffectNavigation(false);
 	LabelA = AddText(this, Root, TEXT("LabelA"), 17.f, FVector(-HalfX - 1.4f, 0, 0), 180.f);
 	LabelB = AddText(this, Root, TEXT("LabelB"), 17.f, FVector(HalfX + 1.4f, 0, 0), 0.f);
 	// Ustteki harfi tasiyan kisi okur.
@@ -130,9 +157,26 @@ void AKDCrate::OnConstruction(const FTransform& T)
 {
 	Super::OnConstruction(T);
 	Dress(Box, TEXT("SM_Koli"), TEXT("M_Koli"));
+	Relabel();
+}
+
+bool AKDCrate::IsEquipment() const { return Letter == 4 && FKDBizData::Get().Equip(Item) != nullptr; }
+
+FString AKDCrate::ItemText() const
+{
+	const FString N = FKDBizData::Get().ItemName(Item);
+	return bPacked ? FString::Printf(TEXT("%s (kalite %d)"), *N, Quality) : IsEquipment() ? N + TEXT(" kolisi") : FString::Printf(TEXT("%s kolisi (%d paketlik)"), *N, Units);
+}
+
+void AKDCrate::Relabel()
+{
+	const FKDMaterialDef* M = FKDBizData::Get().Material(Item);
+	const FString Short = bSealed ? FString::Printf(TEXT("SEVK %s"), LetterText()) : Letter != 4 || Item.IsNone() ? FString(LetterText()) : bPacked ? FString(TEXT("PAKET")) : M ? M->Label : FString(TEXT("KUR"));
 	for (UTextRenderComponent* L : { LabelA.Get(), LabelB.Get(), LabelTop.Get() })
 	{
-		L->SetText(FText::FromString(LetterText()));
+		L->SetText(FText::FromString(Short));
+		if (Letter < 4) { L->SetWorldSize(bSealed ? 10.f : L == LabelTop ? 20.f : 17.f); }
+		if (Letter == 4) { L->SetWorldSize(10.f); }
 		L->SetTextRenderColor(FColor(4, 3, 2));
 	}
 }
@@ -141,6 +185,7 @@ void AKDCrate::BeginPlay()
 {
 	Super::BeginPlay();
 	Home = GetActorTransform();
+	Relabel();
 	if (HasAuthority()) { Rest = Home.GetLocation(); RestYaw = Home.Rotator().Yaw; }
 }
 
@@ -148,6 +193,12 @@ void AKDCrate::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetime
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(AKDCrate, Letter);
+	DOREPLIFETIME(AKDCrate, Order);
+	DOREPLIFETIME(AKDCrate, Item);
+	DOREPLIFETIME(AKDCrate, Units);
+	DOREPLIFETIME(AKDCrate, Quality);
+	DOREPLIFETIME(AKDCrate, bPacked);
+	DOREPLIFETIME(AKDCrate, bSealed);
 	DOREPLIFETIME(AKDCrate, Carrier);
 	DOREPLIFETIME(AKDCrate, Shelf);
 	DOREPLIFETIME(AKDCrate, Slot);
@@ -159,17 +210,21 @@ const TCHAR* AKDCrate::LetterText() const { return LetterOf(Letter); }
 
 FTransform AKDCrate::Goal() const
 {
-	if (Carrier) { return Carrier->HoldTransform(); }
+	if (const AKDCharacter* C = Cast<AKDCharacter>(Carrier)) { return C->HoldTransform(); }
+	if (const AKDNpc* N = Cast<AKDNpc>(Carrier)) { return N->HoldTransform(); }
 	if (Shelf) { return Shelf->SlotAt(Slot); }
 	return FTransform(FRotator(0, RestYaw, 0), Rest);
 }
+
+void AKDCrate::OnRep_Sealed() { Relabel(); }
+void AKDCrate::SetSealed(bool b) { bSealed = b; Relabel(); ForceNetUpdate(); }
 
 void AKDCrate::OnRep_Moved()
 {
 	From = GetActorTransform();
 	Blend = 0.f;
-	const AKDPlayerState* PS = Carrier ? StateOf(*Carrier) : nullptr;
-	BlendTime = PS ? UKDRules::LiftSeconds(PS->GetEnergy()) : 0.45f;
+	const AKDPlayerState* PS = Carrier ? Carrier->GetPlayerState<AKDPlayerState>() : nullptr;
+	BlendTime = PS ? PS->Get().LiftSeconds(PS->GetEnergy()) : 0.45f;
 	// Tasinan koli kimseyi itmez ve gorus testini engellemez.
 	SetActorEnableCollision(Carrier == nullptr);
 }
@@ -197,19 +252,35 @@ void AKDCrate::Grips(FVector& L, FVector& R) const
 FString AKDCrate::Prompt(const AKDCharacter& Who, bool& bOk) const
 {
 	bOk = false;
-	if (Who.GetHeld() || Shelf) { return FString(); }
+	if (Who.GetHeld()) { return FString(); }
+	if (bSealed && Shelf)
+	{
+		if (Shelf->IsA<AKDDock>()) { return FString(); }
+		bOk = true;
+		return FString::Printf(TEXT("Sevk kolisi %s: raftan al, yükleme alanına götür"), LetterText());
+	}
+	if (Shelf && Letter != 4) { return FString(); }
 	if (Carrier) { return FString::Printf(TEXT("Koliyi %s taşıyor"), Carrier->GetPlayerState() ? *Carrier->GetPlayerState()->GetPlayerName() : TEXT("başkası")); }
 	bOk = true;
+	if (const FKDOrderDef* O = FKDNpcData::Get().Order(Order)) { return FString::Printf(TEXT("%s: kaldır (teslim: %s)"), *O->Name, *FKDNpcData::Get().Npc(O->To)->Name); }
+	if (Letter == 4) { return ItemText() + (bPacked ? TEXT(": teslimat için al") : IsEquipment() ? TEXT(": al, boş yere bakıp E ile kur") : Shelf ? TEXT(": raftan al") : TEXT(": kaldır, rafa taşı")); }
 	return FString::Printf(TEXT("Koli, etiket %s: kaldır"), LetterText());
 }
 
 void AKDCrate::Use(AKDCharacter& Who)
 {
 	// Sunucu istekleri sirayla isler: ikinci oyuncu buraya geldiginde Carrier doludur ve Prompt reddeder.
+	TakeBy(Who);
+	Who.SetHeld(this);
+}
+
+void AKDCrate::TakeBy(ACharacter& Who)
+{
 	Carrier = &Who;
 	Shelf = nullptr;
-	Who.SetHeld(this);
 	OnRep_Moved();
+	// Tasiyan uzaktan gorus alanina girebilir: tasinirken uyumaz.
+	SetNetDormancy(DORM_Awake);
 	ForceNetUpdate();
 }
 
@@ -218,6 +289,7 @@ void AKDCrate::PutOn(AKDShelf& InShelf, int32 InSlot)
 	Carrier = nullptr; Shelf = &InShelf; Slot = InSlot;
 	OnRep_Moved();
 	ForceNetUpdate();
+	SetNetDormancy(DORM_DormantAll);
 }
 
 void AKDCrate::DropAt(const FVector& Where, float Yaw)
@@ -225,12 +297,15 @@ void AKDCrate::DropAt(const FVector& Where, float Yaw)
 	Carrier = nullptr; Shelf = nullptr; Rest = Where; RestYaw = Yaw;
 	OnRep_Moved();
 	ForceNetUpdate();
+	SetNetDormancy(DORM_DormantAll);
 }
 
 void AKDCrate::ResetHome()
 {
-	if (Carrier) { return; }
+	// Isletmenin malzemesi ve paketleri gece yerinde kalir, yalnizca depo kolileri basa doner.
+	if (Carrier || Letter == 4) { return; }
 	ErrorMask = 0;
+	if (bSealed) { SetSealed(false); }
 	DropAt(Home.GetLocation(), Home.Rotator().Yaw);
 }
 
@@ -269,6 +344,8 @@ AKDDoor::AKDDoor()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	Leaf = AddMesh(TEXT("Leaf"));
+	// Yol agi kapilari acik sayar, NPC onune gelince acar.
+	Leaf->SetCanEverAffectNavigation(false);
 }
 
 void AKDDoor::OnConstruction(const FTransform& T)
@@ -290,6 +367,7 @@ FVector AKDDoor::FocusPoint() const { return GetActorTransform().TransformPositi
 void AKDDoor::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (CloseIn > 0.f && (CloseIn -= DeltaSeconds) <= 0.f) { bOpen = false; ForceNetUpdate(); }
 	const float To = bOpen ? 1.f : 0.f;
 	if (Swing == To) { return; }
 	Swing = FMath::FInterpConstantTo(Swing, To, DeltaSeconds, bShutter ? 0.8f : 2.2f);
@@ -313,6 +391,19 @@ void AKDDoor::Use(AKDCharacter& Who)
 	// Kanat her zaman oyuncudan uzaga acilir.
 	if (!bOpen) { Side = GetActorTransform().InverseTransformPosition(Who.GetActorLocation()).X > 0.f ? 1.f : -1.f; }
 	bOpen = !bOpen;
+	CloseIn = -1.f;
+	ForceNetUpdate();
+}
+
+void AKDDoor::PassNpc(const AActor& Who)
+{
+	const AKDGameState* GS = GetWorld()->GetGameState<AKDGameState>();
+	if (bShutter && GS && !GS->bLeased) { return; }
+	// Oyuncunun actigi kapiyi NPC kapatmaz.
+	if (bOpen) { if (CloseIn > 0.f) { CloseIn = 2.5f; } return; }
+	Side = GetActorTransform().InverseTransformPosition(Who.GetActorLocation()).X > 0.f ? 1.f : -1.f;
+	bOpen = true;
+	CloseIn = 2.5f;
 	ForceNetUpdate();
 }
 
@@ -331,12 +422,18 @@ FString AKDBench::Prompt(const AKDCharacter& Who, bool& bOk) const
 {
 	bOk = !Who.GetHeld();
 	if (!bOk) { return FString(); }
-	return bBusiness ? TEXT("Tezgâh: işletme defterine bak") : TEXT("Tezgâh: irsaliyeyi kontrol et");
+	if (bBusiness) { return TEXT("Tezgâh: işletmeyi yönet"); }
+	if (IsValid(User) && User != &Who) { bOk = false; return FString::Printf(TEXT("Tezgâhı %s kullanıyor"), User->GetPlayerState() ? *User->GetPlayerState()->GetPlayerName() : TEXT("başkası")); }
+	return TEXT("Tezgâh: irsaliye ve ortak sevkiyat");
 }
+
+void AKDBench::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const { Super::GetLifetimeReplicatedProps(OutLifetimeProps); DOREPLIFETIME(AKDBench, User); }
+void AKDBench::Leave(const AKDCharacter* Who) { if (User == Who) { User = nullptr; ForceNetUpdate(); } }
 
 void AKDBench::Use(AKDCharacter& Who)
 {
 	Who.SetWorking(true);
+	if (!bBusiness) { User = &Who; ForceNetUpdate(); }
 	Who.ClientOpenBook(bBusiness);
 }
 
@@ -389,184 +486,17 @@ void AKDLease::Use(AKDCharacter& Who)
 	AKDGameState* GS = GetWorld()->GetGameState<AKDGameState>();
 	AKDPlayerState* PS = Who.GetPlayerState<AKDPlayerState>();
 	if (!GS || !PS) { return; }
-	if (GS->bLeased) { Who.ClientOpenNaming(); return; }
+	if (GS->bLeased) { if (GS->Biz->IsFull(PS->GetPlayerName())) { Who.ClientOpenNaming(); } else { Who.ClientTell(TEXT("İşletmenin adını tam yetkili ortaklar değiştirir.")); } return; }
 	const int32 Part = FMath::Clamp(GS->DepositNeeded() - GS->DepositPaid, 0, UKDRules::Get().DepositStep);
-	if (Part > 0 && !PS->ChangeMoney(-Part, TEXT("depozito"))) { return; }
+	if (Part > 0 && !PS->ChangeMoney(-Part, TEXT("depozito"), EKDMoney::Kira)) { return; }
 	PS->AddDeposit(Part);
 	GS->DepositPaid += Part;
 	if (GS->DepositPaid >= GS->DepositNeeded())
 	{
-		GS->bLeased = true;
+		GS->Biz->Open();
 		Who.ClientTell(TEXT("Depo 7 artık sizin. Kepenk açılabilir."));
 		Who.ClientOpenNaming();
 	}
 	GS->ForceNetUpdate();
 }
 
-// --- Riza
-
-AKDForeman::AKDForeman()
-{
-	PrimaryActorTick.bCanEverTick = true;
-	Blocker = CreateDefaultSubobject<UBoxComponent>(TEXT("Blocker"));
-	Blocker->SetupAttachment(Root);
-	Blocker->SetBoxExtent(FVector(28, 28, 88));
-	Blocker->SetRelativeLocation(FVector(0, 0, 88));
-	Blocker->SetCollisionProfileName(TEXT("BlockAll"));
-	Mesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Mesh"));
-	Mesh->SetupAttachment(Root);
-	Mesh->SetRelativeRotation(FRotator(0, -90, 0));
-	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Look = CreateDefaultSubobject<UKDLookComponent>(TEXT("Look"));
-}
-
-void AKDForeman::BeginPlay()
-{
-	Super::BeginPlay();
-	Look->Setup(Mesh);
-	// Riza: kir sacli, biyikli, solmus zeytin mont (03 ve 08).
-	FKDLook L;
-	L.Slot = 4; L.Skin = 2; L.Hair = 2; L.HairColor = 4; L.Beard = 1; L.Top = 0; L.Pants = 1; L.Scarf = 0;
-	Look->Apply(L, EKDOutfit::Kendi);
-}
-
-void AKDForeman::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
-{
-	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-	DOREPLIFETIME(AKDForeman, TalkingTo);
-}
-
-bool AKDForeman::IsHere() const
-{
-	const float M = ClockOf(this).Minute;
-	return M < UKDRules::Get().RizaLeaves;
-}
-
-void AKDForeman::Tick(float DeltaSeconds)
-{
-	Super::Tick(DeltaSeconds);
-	const bool bHere = IsHere();
-	SetActorHiddenInGame(!bHere);
-	SetActorEnableCollision(bHere);
-	if (HasAuthority() && TalkingTo && (!bHere || !IsValid(TalkingTo) || FVector::Dist(TalkingTo->GetActorLocation(), FocusPoint()) > ServerReach + 60.f)) { TalkingTo = nullptr; }
-
-	// Konustugu kisiye, yoksa yakindan gecene bakar. Bostayken irsaliye yazar.
-	const AKDCharacter* Near = TalkingTo;
-	float Best = 450.f;
-	if (!Near)
-	{
-		for (TActorIterator<AKDCharacter> It(GetWorld()); It; ++It)
-		{
-			const float D = FVector::Dist(It->GetActorLocation(), GetActorLocation());
-			if (D < Best) { Best = D; Near = *It; }
-		}
-	}
-	Look->Anim.bLookAt = Near != nullptr;
-	if (Near) { Look->Anim.LookAt = Near->GetPawnViewLocation(); }
-	Look->Anim.Talk = TalkingTo ? 1.f : 0.f;
-	Look->Anim.Work = Near ? 0.f : 1.f;
-}
-
-FString AKDForeman::Prompt(const AKDCharacter& Who, bool& bOk) const
-{
-	bOk = false;
-	if (!IsHere()) { return FString(); }
-	if (TalkingTo && TalkingTo != &Who) { return TEXT("Rıza şu an başkasıyla konuşuyor"); }
-	if (Who.GetHeld()) { return TEXT("Rıza: \"Önce elindekini bırak.\""); }
-	bOk = true;
-	return TEXT("Rıza, depo ustabaşı: konuş");
-}
-
-FString AKDForeman::Greeting(const AKDPlayerState& PS) const
-{
-	const FKDRecord& D = PS.Get();
-	const FKDClock C = ClockOf(this);
-	if (D.bOnShift) { return TEXT("Ne oldu, etiket mi okunmuyor?"); }
-	if (UKDRules::Band(PS.GetEnergy()) == 3) { return TEXT("Ayakta uyuyorsun. Dün gece neredeydin?"); }
-	if (UKDRules::Band(PS.GetEnergy()) == 2) { return TEXT("Gözlerin kan çanağı. Bugün yavaş git ama yanlış gitme."); }
-	if (D.Trust <= 1) { return TEXT("Yine mi sen? Bu sefer işi yarım bırakma."); }
-	if (D.Trust >= 4) { return TEXT("Gel bakalım. Sana iş veren pişman olmuyor."); }
-	if (D.Perf >= 60) { return TEXT("Günaydın. Defterde adın temiz."); }
-	return C.Day == 1 ? TEXT("Yeni misin? Burada koli taşınır, laf taşınmaz.") : TEXT("Buyur, dinliyorum.");
-}
-
-void AKDForeman::Use(AKDCharacter& Who)
-{
-	AKDPlayerState* PS = Who.GetPlayerState<AKDPlayerState>();
-	if (!PS) { return; }
-	TalkingTo = &Who;
-	ForceNetUpdate();
-	Who.ClientOpenTalk(this, Greeting(*PS));
-}
-
-TArray<TPair<EKDTalk, FString>> AKDForeman::Options(const AKDPlayerState& PS) const
-{
-	const UKDRules& R = UKDRules::Get();
-	const FKDRecord& D = PS.Get();
-	const FKDClock C = ClockOf(this);
-	TArray<TPair<EKDTalk, FString>> O;
-	if (D.bOnShift)
-	{
-		O.Emplace(EKDTalk::Status, TEXT("Ne kadar işim kaldı?"));
-		O.Emplace(EKDTalk::Quit, TEXT("Bugün bırakmam gerek. (Güven kaybedersin)"));
-	}
-	else
-	{
-		if (D.ShiftDay != C.Day)
-		{
-			O.Emplace(EKDTalk::Work, TEXT("İş var mı, şartlar ne?"));
-			O.Emplace(EKDTalk::Start, FString::Printf(TEXT("Vardiyaya başlıyorum. (%d koli, %d lira)"), R.ShiftCrates, R.ShiftPay));
-		}
-		else
-		{
-			O.Emplace(EKDTalk::Status, TEXT("Bugün nasıldım?"));
-			if (!D.bOvertime) { O.Emplace(EKDTalk::Overtime, D.Trust >= R.OvertimeTrust ? FString::Printf(TEXT("Mesaiye kalayım mı? (%d koli, %d lira)"), R.OvertimeCrates, R.OvertimePay) : FString(TEXT("Mesai var mı?"))); }
-		}
-	}
-	O.Emplace(EKDTalk::Bye, TEXT("Kolay gelsin."));
-	return O;
-}
-
-FString AKDForeman::Answer(AKDCharacter& Who, EKDTalk Choice, bool& bKeep)
-{
-	bKeep = true;
-	AKDPlayerState* PS = Who.GetPlayerState<AKDPlayerState>();
-	if (!PS || TalkingTo != &Who || !Options(*PS).ContainsByPredicate([Choice](const TPair<EKDTalk, FString>& O) { return O.Key == Choice; })) { bKeep = false; return FString(); }
-	const UKDRules& R = UKDRules::Get();
-	const FKDRecord& D = PS->Get();
-	const FKDClock C = ClockOf(this);
-
-	auto Begin = [&](bool bOver)
-	{
-		PS->StartShift(C.Day, C.Minute, bOver);
-		int32 Free = 0;
-		for (TActorIterator<AKDCrate> It(GetWorld()); It; ++It) { Free += !It->GetShelf() && !It->GetCarrier(); }
-		if (Free < R.ShiftCrates * 2) { for (TActorIterator<AKDCrate> It(GetWorld()); It; ++It) { if (It->GetShelf()) { It->ResetHome(); } } }
-	};
-	switch (Choice)
-	{
-	case EKDTalk::Work:
-		return FString::Printf(TEXT("Koliyi al, etiketine bak, aynı harfli rafa koy. %d koli, %d lira. 08.15'ten sonra gelen geç kalmıştır."), R.ShiftCrates, R.ShiftPay);
-	case EKDTalk::Start:
-		if (C.Minute >= R.ShiftCloses) { return TEXT("Paydos oldu. Yarın 08.00'de gel."); }
-		Begin(false);
-		bKeep = false;
-		return D.bLate ? TEXT("Saat kaç, haberin var mı? Geç yazdım. Hadi.") : TEXT("Yeleğini giy. Koliler kapının yanında.");
-	case EKDTalk::Status:
-		if (D.bOnShift) { return FString::Printf(TEXT("%d koliden %d tanesi rafta. Hata: %d."), D.ShiftTarget, D.ShiftDone, D.ShiftErrors); }
-		if (D.ShiftDone < D.ShiftTarget) { return TEXT("Yarım bıraktın. Bunu unutmam."); }
-		if (D.ShiftErrors > 0) { return FString::Printf(TEXT("İş bitti ama %d yanlış raf var. Etiketi okumadan yürüme."), D.ShiftErrors); }
-		return D.bLate ? TEXT("İşin temizdi. Bir de saatinde gelsen.") : TEXT("Temiz iş. Böyle devam et.");
-	case EKDTalk::Overtime:
-		if (D.Trust < R.OvertimeTrust) { return FString::Printf(TEXT("Mesaiyi güvendiğime veririm. Önce birkaç gün düzgün çalış. (Güven %d, gereken %d)"), D.Trust, R.OvertimeTrust); }
-		Begin(true);
-		bKeep = false;
-		return TEXT("İyi. İki koli daha, sonra evine.");
-	case EKDTalk::Quit:
-		PS->EndShift(true);
-		return TEXT("Peki. Ama koli kendi kendine rafa çıkmıyor.");
-	default:
-		bKeep = false;
-		return TEXT("Hadi.");
-	}
-}

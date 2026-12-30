@@ -27,7 +27,7 @@ struct FKDAnimProxy : public FAnimInstanceProxy
 
 	FKDAnimInput In;
 	FTransform ToWorld;
-	float Time = 0.f, Air = 0.f, AirTime = 0.f, LandTime = 1.f, Hands = 0.f, Drop = 0.f, Look = 0.f, TalkA = 0.f, WorkA = 0.f;
+	float Time = 0.f, Air = 0.f, AirTime = 0.f, LandTime = 1.f, Hands = 0.f, Drop = 0.f, Look = 0.f, TalkA = 0.f, WorkA = 0.f, SitA = 0.f, EatA = 0.f, PhoneA = 0.f, UmbrellaA = 0.f;
 	FVector HandL = FVector::ZeroVector, HandR = FVector::ZeroVector;
 	bool bWasAir = false, bJumpRestart = false, bLandRestart = false;
 };

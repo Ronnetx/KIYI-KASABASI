@@ -42,6 +42,9 @@ struct FKDAnimInput
 {
 	float Speed = 0.f, Direction = 0.f, Pitch = 0.f, TurnYaw = 0.f;
 	float Tired = 0.f, Crouch = 0.f, Yawn = 0.f, Shield = 0.f, Talk = 0.f, Work = 0.f;
+	float Sit = 0.f, Eat = 0.f, Phone = 0.f, Umbrella = 0.f;
+	/** Kisiye ozel zaman kaymasi: ayni hareketi ayni anda yapmazlar. */
+	float Seed = 0.f;
 	float FootL = 0.f, FootR = 0.f;
 	bool bInAir = false, bLying = false, bHands = false, bLookAt = false;
 	FVector HandL = FVector::ZeroVector, HandR = FVector::ZeroVector, LookAt = FVector::ZeroVector;
@@ -62,6 +65,9 @@ public:
 	const FKDLook& GetLook() const { return Look; }
 	EKDOutfit GetOutfit() const { return Outfit; }
 	float GetWet() const { return Wet; }
+	bool IsExposed() const { return bExposed; }
+	/** Semsiye altinda: ustu acik olsa da islanmaz. */
+	bool bCovered = false;
 	static FLinearColor PlayerColor(int32 Slot);
 
 	FKDAnimInput Anim;
@@ -72,6 +78,8 @@ protected:
 
 	UPROPERTY() TObjectPtr<USkeletalMeshComponent> Mesh;
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Parts;
+	/** Mont etegi sert bir parcadir, otururken iskemleye girer: o sirada gizlenir. */
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Skirt;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Materials;
 	FKDLook Look;
 	EKDOutfit Outfit = EKDOutfit::Kendi;

@@ -1,0 +1,405 @@
+{
+ "Id": "Deniz",
+ "Name": "Deniz Kaya",
+ "Title": "depo çalışanı",
+ "Age": 27,
+ "Look": {
+  "Slot": 5,
+  "Body": 0,
+  "Skin": 1,
+  "Eyes": 1,
+  "Hair": 1,
+  "HairColor": 1,
+  "Beard": 2,
+  "Top": 0,
+  "Pants": 2,
+  "Shoes": 0,
+  "Scarf": 0
+ },
+ "Outfit": "DepoYelegi",
+ "Home": "Ev.Deniz",
+ "Shelter": "Depo.Raf",
+ "WalkSpeed": 175,
+ "StartTrust": 45,
+ "Traits": {
+  "Honesty": 5,
+  "Patience": 8,
+  "Social": 9,
+  "Risk": 4,
+  "Diligence": 6,
+  "Courage": 5,
+  "TrustEase": 8
+ },
+ "Routine": [
+  {
+   "Days": "haftaici",
+   "At": "07.05",
+   "Place": "Depo.Koli",
+   "Act": "Bekle"
+  },
+  {
+   "Days": "haftaici",
+   "At": "08.15",
+   "Place": "Depo.Koli",
+   "Act": "Calis"
+  },
+  {
+   "Days": "haftaici",
+   "At": "10.00",
+   "Place": "Depo.Raf",
+   "Act": "Calis"
+  },
+  {
+   "Days": "haftaici",
+   "At": "12.00",
+   "Place": "Depo.Mola",
+   "Act": "Ye"
+  },
+  {
+   "Days": "haftaici",
+   "At": "13.00",
+   "Place": "Depo.Koli",
+   "Act": "Calis"
+  },
+  {
+   "Days": "haftaici",
+   "At": "15.00",
+   "Place": "Depo.Raf",
+   "Act": "Calis"
+  },
+  {
+   "Days": "haftaici",
+   "At": "17.00",
+   "Place": "Lokanta.Masa",
+   "Act": "Mola"
+  },
+  {
+   "Days": "haftaici",
+   "At": "19.00",
+   "Place": "Ev.Deniz",
+   "Act": "Ev"
+  },
+  {
+   "Days": "haftaici",
+   "At": "23.30",
+   "Place": "Ev.Deniz",
+   "Act": "Uyu"
+  },
+  {
+   "Days": "cumartesi",
+   "At": "07.05",
+   "Place": "Depo.Koli",
+   "Act": "Calis"
+  },
+  {
+   "Days": "cumartesi",
+   "At": "12.00",
+   "Place": "Depo.Mola",
+   "Act": "Ye"
+  },
+  {
+   "Days": "cumartesi",
+   "At": "13.00",
+   "Place": "Depo.Raf",
+   "Act": "Calis"
+  },
+  {
+   "Days": "cumartesi",
+   "At": "16.00",
+   "Place": "Lokanta.Masa",
+   "Act": "Mola"
+  },
+  {
+   "Days": "cumartesi",
+   "At": "20.00",
+   "Place": "Ev.Deniz",
+   "Act": "Ev"
+  },
+  {
+   "Days": "cumartesi",
+   "At": "23.30",
+   "Place": "Ev.Deniz",
+   "Act": "Uyu"
+  },
+  {
+   "Days": "pazar",
+   "At": "07.00",
+   "Place": "Ev.Deniz",
+   "Act": "Uyu"
+  },
+  {
+   "Days": "pazar",
+   "At": "11.00",
+   "Place": "Rihtim.Bank",
+   "Act": "Mola"
+  },
+  {
+   "Days": "pazar",
+   "At": "13.00",
+   "Place": "Lokanta.Masa",
+   "Act": "Ye"
+  },
+  {
+   "Days": "pazar",
+   "At": "15.00",
+   "Place": "Carsi.Tezgah",
+   "Act": "Alisveris"
+  },
+  {
+   "Days": "pazar",
+   "At": "17.00",
+   "Place": "Ev.Deniz",
+   "Act": "Ev"
+  },
+  {
+   "Days": "pazar",
+   "At": "23.00",
+   "Place": "Ev.Deniz",
+   "Act": "Uyu"
+  }
+ ],
+ "Greet": [
+  {
+   "If": [
+    "calisanim",
+    "alacak=0"
+   ],
+   "Text": "Patron! Bugün kaç paket?"
+  },
+  {
+   "If": [
+    "calisanim"
+   ],
+   "Text": "Gündeliğim içeride kaldı, biliyorsun değil mi? {alacak} lira."
+  },
+  {
+   "If": [
+    "vardiyada"
+   ],
+   "Text": "Vardiyada mısın? Harfi büyük oku, rafı küçük düşün."
+  },
+  {
+   "If": [
+    "hatira:yarim_birakti"
+   ],
+   "Text": "Dün yarım bırakmışsın. Murat abi bütün gün söylendi."
+  },
+  {
+   "If": [
+    "guven>=60"
+   ],
+   "Text": "Gel, tam da senden bahsediyorduk. İyi şeyler, merak etme."
+  },
+  {
+   "If": [
+    "guven<30"
+   ],
+   "Text": "Selam. Biraz kırgınım ama geçer."
+  },
+  {
+   "If": [
+    "ilk"
+   ],
+   "Text": "Yeni gelen sensin! Ben Deniz. Takıldığın yerde bağır."
+  },
+  {
+   "If": [],
+   "Text": "Ooo, hoş geldin."
+  }
+ ],
+ "Choices": [
+  {
+   "Node": "ana",
+   "If": [
+    "vardiya_sayisi<3"
+   ],
+   "Text": "Bana işi göstersene.",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Koliye bak, üstünde harf var. E ile kaldır, aynı harfli rafa git, E ile koy. Yanlış rafa uzatırsan hata yazılır. Koşarken bırakma, ses Murat abiye gider."
+    }
+   ],
+   "Do": [],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "taniyor<4"
+   ],
+   "Text": "Murat nasıl biri?",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Saatinde gel, etiketi oku, yarım bırakma. Üçünü yaparsan seni sever. Sevdiğini de belli etmez."
+    }
+   ],
+   "Do": [],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "!bugun:sohbet"
+   ],
+   "Text": "Nasılsın, işler nasıl?",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Ayaklarım ağrıyor ama maaş yatınca geçiyor. Sorduğun için sağ ol."
+    }
+   ],
+   "Do": [
+    "olay:sohbet"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "!bugun:yardim_teklifi"
+   ],
+   "Text": "Yardım edeyim mi?",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Gerçekten mi? Şunları ben hallederim ama sormana sevindim."
+    }
+   ],
+   "Do": [
+    "olay:yardim_teklifi"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [],
+   "Text": "Dışarıda bildiğin bir iş var mı?",
+   "Say": [
+    {
+     "If": [
+      "guven>=50"
+     ],
+     "Text": "Selin abla balığını Balıkhane'den getirecek birini arıyor. Benim gönderdiğimi söyle. Cem ustaya da uğra."
+    },
+    {
+     "If": [],
+     "Text": "Var ama seni biraz daha tanıyayım."
+    }
+   ],
+   "Do": [],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "kiralandi",
+    "calisan_yeri>0",
+    "!calisanim",
+    "yetkili",
+    "guven>=60"
+   ],
+   "Text": "Depo 7'de akşamları bana çalışır mısın? (günlük {gunluk_ucret} lira)",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Çalışırım. Yarım altıda oradayım, dokuza kadar. Kolileri rafa taşırım, masa varsa paket de hazırlarım."
+    }
+   ],
+   "Do": [
+    "ise_al"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "kiralandi",
+    "calisan_yeri>0",
+    "!calisanim",
+    "yetkili",
+    "guven<60"
+   ],
+   "Text": "Depo 7'de akşamları bana çalışır mısın?",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Seni severim de, gündelik işinde güven lazım. Güvenim {guven}, 60 olsun yeter."
+    }
+   ],
+   "Do": [],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "calisanim",
+    "alacak>0"
+   ],
+   "Text": "Alacağını vereyim. ({alacak} lira)",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Sağ ol. Yarın işin başındayım."
+    }
+   ],
+   "Do": [
+    "alacak_ode"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "calisanim"
+   ],
+   "Text": "Artık sana ihtiyacım yok.",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Anladım. Kapım açık yine de."
+    }
+   ],
+   "Do": [
+    "isten_cikar"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [],
+   "Text": "Görüşürüz.",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Kolay gelsin, dikkat et beline."
+    }
+   ],
+   "Do": [],
+   "Goto": "bitir"
+  }
+ ],
+ "React": [
+  {
+   "Event": "koli_dusurdu",
+   "Lines": [
+    "Aman! Ayağına düşmedi ya?",
+    "Bir şey olmadı, topla hadi."
+   ]
+  },
+  {
+   "Event": "kacak_goruldu",
+   "Lines": [
+    "Ben bir şey görmedim. Ama gördüm."
+   ]
+  },
+  {
+   "Event": "makine_bozuk",
+   "Lines": [
+    "Kantar gitti. Bugün gözle tartacağız."
+   ]
+  }
+ ],
+ "Umbrella": true
+}

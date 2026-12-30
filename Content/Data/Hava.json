@@ -1,0 +1,57 @@
+{
+ "Not": "Hava ve isik ayarlari. Derlemeden degisir. Oranlar 0-1. At: SS.DD, 07.00'den once yazilan saat gecedir. Over: gecis, oyun dakikasi.",
+ "MinBlendSeconds": 12,
+ "DrySeconds": 150,
+ "SoakSeconds": 30,
+ "States": [
+  { "Id": "acik",     "Name": "Açık hava",         "Cloud": 0.08, "Sun": 1.00, "Rain": 0.00, "Fog": 0.00, "Wind": 0.20, "Wet": 0.00, "Storm": 0, "RainSound": 0.00, "WindSound": 0.15, "SeaSound": 0.60, "Saturation": 0.86, "Contrast": 1.02, "Exposure": 0.00, "Tint": "FFFFFF" },
+  { "Id": "parcali",  "Name": "Parçalı bulutlu",   "Cloud": 0.40, "Sun": 0.85, "Rain": 0.00, "Fog": 0.02, "Wind": 0.35, "Wet": 0.00, "Storm": 0, "RainSound": 0.00, "WindSound": 0.25, "SeaSound": 0.65, "Saturation": 0.82, "Contrast": 1.00, "Exposure": 0.00, "Tint": "FCFDFF" },
+  { "Id": "kapali",   "Name": "Kapalı hava",       "Cloud": 0.85, "Sun": 0.10, "Rain": 0.00, "Fog": 0.06, "Wind": 0.45, "Wet": 0.00, "Storm": 0, "RainSound": 0.00, "WindSound": 0.35, "SeaSound": 0.70, "Saturation": 0.75, "Contrast": 0.98, "Exposure": 0.10, "Tint": "F2F6FA" },
+  { "Id": "hafif",    "Name": "Hafif yağmur",      "Cloud": 0.90, "Sun": 0.08, "Rain": 0.35, "Fog": 0.10, "Wind": 0.40, "Wet": 0.75, "Storm": 0, "RainSound": 0.45, "WindSound": 0.30, "SeaSound": 0.60, "Saturation": 0.72, "Contrast": 1.00, "Exposure": 0.10, "Tint": "EEF4FA" },
+  { "Id": "siddetli", "Name": "Şiddetli yağmur",   "Cloud": 1.00, "Sun": 0.05, "Rain": 0.70, "Fog": 0.16, "Wind": 0.60, "Wet": 1.00, "Storm": 0, "RainSound": 0.85, "WindSound": 0.50, "SeaSound": 0.65, "Saturation": 0.70, "Contrast": 1.02, "Exposure": 0.10, "Tint": "EAF2FA" },
+  { "Id": "sis",      "Name": "Sis",               "Cloud": 0.70, "Sun": 0.40, "Rain": 0.00, "Fog": 1.00, "Wind": 0.05, "Wet": 0.30, "Storm": 0, "RainSound": 0.00, "WindSound": 0.05, "SeaSound": 0.45, "Saturation": 0.70, "Contrast": 0.94, "Exposure": -0.10, "Tint": "F4F8FA" },
+  { "Id": "firtina",  "Name": "Fırtına",           "Cloud": 1.00, "Sun": 0.04, "Rain": 1.00, "Fog": 0.18, "Wind": 1.00, "Wet": 1.00, "Storm": 1, "RainSound": 1.00, "WindSound": 1.00, "SeaSound": 1.00, "Saturation": 0.65, "Contrast": 1.06, "Exposure": 0.05, "Tint": "E8F2EE" }
+ ],
+ "Week": [
+  { "Day": 1, "At": "07.00", "State": "acik",     "Over": 60 },
+  { "Day": 1, "At": "15.00", "State": "parcali",  "Over": 90 },
+  { "Day": 2, "At": "07.00", "State": "acik",     "Over": 60 },
+  { "Day": 2, "At": "12.00", "State": "kapali",   "Over": 100 },
+  { "Day": 2, "At": "14.00", "State": "hafif",    "Over": 90 },
+  { "Day": 2, "At": "19.00", "State": "siddetli", "Over": 60 },
+  { "Day": 2, "At": "01.00", "State": "kapali",   "Over": 120 },
+  { "Day": 3, "At": "07.00", "State": "parcali",  "Over": 60 },
+  { "Day": 4, "At": "07.00", "State": "sis",      "Over": 1 },
+  { "Day": 4, "At": "09.00", "State": "acik",     "Over": 120 },
+  { "Day": 5, "At": "07.00", "State": "kapali",   "Over": 60 },
+  { "Day": 5, "At": "17.00", "State": "parcali",  "Over": 90 },
+  { "Day": 6, "At": "10.00", "State": "kapali",   "Over": 120 },
+  { "Day": 6, "At": "13.00", "State": "firtina",  "Over": 90 },
+  { "Day": 6, "At": "17.00", "State": "kapali",   "Over": 90 },
+  { "Day": 7, "At": "07.00", "State": "acik",     "Over": 120 }
+ ],
+ "Light": [
+  { "Id": "safak",      "Name": "Şafak",      "At": "07.00", "Pitch": -9,  "Yaw": -165, "Lux": 5.0,  "Sun": "EBCDB0", "Fog": 0.045, "FogColor": "8FA3AD", "Sky": 1, "Night": 0.25 },
+  { "Id": "sabah",      "Name": "Sabah",      "At": "09.20", "Pitch": -26, "Yaw": -130, "Lux": 7.0,  "Sun": "E6DCC8", "Fog": 0.020, "FogColor": "8FA3AD", "Sky": 1, "Night": 0 },
+  { "Id": "ogle",       "Name": "Öğle",       "At": "12.00", "Pitch": -44, "Yaw": -90,  "Lux": 8.0,  "Sun": "F2EADA", "Fog": 0.015, "FogColor": "8A979A", "Sky": 1, "Night": 0 },
+  { "Id": "ogle",       "Name": "Öğle",       "At": "15.00", "Pitch": -24, "Yaw": -40,  "Lux": 7.0,  "Sun": "E6DCC8", "Fog": 0.015, "FogColor": "7C8380", "Sky": 1, "Night": 0 },
+  { "Id": "gunbatimi",  "Name": "Gün batımı", "At": "16.40", "Pitch": -10, "Yaw": -20,  "Lux": 5.0,  "Sun": "E0A878", "Fog": 0.018, "FogColor": "8A6A66", "Sky": 1, "Night": 0.15 },
+  { "Id": "gunbatimi",  "Name": "Gün batımı", "At": "18.00", "Pitch": -3,  "Yaw": -12,  "Lux": 3.0,  "Sun": "C98452", "Fog": 0.022, "FogColor": "5E5264", "Sky": 1, "Night": 0.7 },
+  { "Id": "aksam",      "Name": "Akşam",      "At": "19.00", "Pitch": -1,  "Yaw": -8,   "Lux": 0.0,  "Sun": "C96F3B", "Fog": 0.025, "FogColor": "2F4A5C", "Sky": 5, "Night": 1 },
+  { "Id": "aksam",      "Name": "Akşam",      "At": "19.01", "Pitch": -38, "Yaw": -60,  "Lux": 0.0,  "Sun": "7FA0B8", "Fog": 0.025, "FogColor": "2F4A5C", "Sky": 5, "Night": 1 },
+  { "Id": "gece",       "Name": "Gece",       "At": "20.00", "Pitch": -38, "Yaw": -60,  "Lux": 0.12, "Sun": "7FA0B8", "Fog": 0.025, "FogColor": "101C28", "Sky": 9, "Night": 1 },
+  { "Id": "gece",       "Name": "Gece",       "At": "04.20", "Pitch": -38, "Yaw": -60,  "Lux": 0.12, "Sun": "7FA0B8", "Fog": 0.040, "FogColor": "101C28", "Sky": 9, "Night": 1 },
+  { "Id": "safak",      "Name": "Şafak",      "At": "05.00", "Pitch": -38, "Yaw": -60,  "Lux": 0.05, "Sun": "7FA0B8", "Fog": 0.045, "FogColor": "1F3A47", "Sky": 9, "Night": 1 }
+ ],
+ "Say": [
+  { "State": "hafif",    "Npc": "Deniz", "Text": "Yağmur başladı. Kolileri kapıdan içeri alalım." },
+  { "State": "hafif",    "Npc": "Eren",  "Text": "Çiseliyor. Kimse kimseye bakmaz şimdi." },
+  { "State": "hafif",    "Npc": "Cem",   "Text": "Yine yağmur. Balatalar ıslanacak." },
+  { "State": "siddetli", "Npc": "Cem",   "Text": "Bastırdı. Islanmadan eve atalım kendimizi." },
+  { "State": "siddetli", "Npc": "Deniz", "Text": "Sırılsıklam olacağım, koşayım ben." },
+  { "State": "firtina",  "Npc": "Cem",   "Text": "Fırtına geliyor, sağlam bir yere geç." },
+  { "State": "firtina",  "Npc": "Murat", "Text": "Kapıları kontrol edin, rüzgâr sert." },
+  { "State": "sis",      "Npc": "Selin", "Text": "Göz gözü görmüyor. Dikkatli yürü." },
+  { "State": "acik",     "Npc": "Selin", "Text": "Açtı hava. Sandalyeleri kurulayayım." }
+ ]
+}

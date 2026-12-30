@@ -1,27 +1,43 @@
 #pragma once
 #include "GameFramework/Actor.h"
+#include "UObject/Interface.h"
 #include "KDLook.h"
 #include "KDProps.generated.h"
 
+class ACharacter;
 class AKDCharacter;
+class AKDNpc;
 class AKDPlayerState;
 class UBoxComponent;
 class UPointLightComponent;
 class UStaticMeshComponent;
 class UTextRenderComponent;
 
+UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))
+class UKDUsable : public UInterface { GENERATED_BODY() };
+
+/** Bakilip E ile kullanilan her sey: nesneler ve NPC'ler. */
+class IKDUsable
+{
+	GENERATED_BODY()
+public:
+	virtual FString Prompt(const AKDCharacter& Who, bool& bOk) const = 0;
+	virtual void Use(AKDCharacter& Who) = 0;
+	virtual FVector FocusPoint() const = 0;
+};
+
 /** Oyuncunun baktigi her sey. Yeni bir nesne turu icin yalnizca Prompt ve Use yazilir.
  *  Prompt istemcide de calisir (yazi icin), Use yalnizca sunucuda. */
 UCLASS(Abstract)
-class AKDInteractable : public AActor
+class AKDInteractable : public AActor, public IKDUsable
 {
 	GENERATED_BODY()
 public:
 	AKDInteractable();
 	/** Bos metin: su an hedef alinamaz. bOk false: gorunur ama kapali, metin nedenini soyler. */
-	virtual FString Prompt(const AKDCharacter& Who, bool& bOk) const { bOk = false; return FString(); }
-	virtual void Use(AKDCharacter& Who) {}
-	virtual FVector FocusPoint() const { return GetActorLocation(); }
+	virtual FString Prompt(const AKDCharacter& Who, bool& bOk) const override { bOk = false; return FString(); }
+	virtual void Use(AKDCharacter& Who) override {}
+	virtual FVector FocusPoint() const override { return GetActorLocation(); }
 
 	static constexpr float Reach = 230.f;
 	static constexpr float ServerReach = 320.f;
@@ -42,12 +58,18 @@ public:
 	virtual FString Prompt(const AKDCharacter& Who, bool& bOk) const override;
 	virtual void Use(AKDCharacter& Who) override;
 	virtual FVector FocusPoint() const override { return GetActorLocation() + FVector(0, 0, 110); }
-	FTransform SlotAt(int32 Index) const;
+	virtual FTransform SlotAt(int32 Index) const;
+	virtual int32 Capacity() const { return Slots; }
 	int32 FreeSlot() const;
 	static constexpr int32 Slots = 6;
-	/** 0-3: A, B, C, D */
-	UPROPERTY(EditAnywhere, Category = "Kiyi") int32 Letter = 0;
+	/** 0-3: A, B, C, D. 4: Depo 7 rafi, malzeme ve paket alir. */
+	UPROPERTY(EditAnywhere, Replicated, Category = "Kiyi") int32 Letter = 0;
+	/** Satin alinan rafin ekipman numarasi. 0: yapinin kendi rafi. */
+	UPROPERTY(Replicated) int32 Serial = 0;
+	virtual void BeginPlay() override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 protected:
+	virtual void Relabel();
 	UPROPERTY(VisibleAnywhere, Category = "Kiyi") TObjectPtr<UStaticMeshComponent> Frame;
 	UPROPERTY(VisibleAnywhere, Category = "Kiyi") TObjectPtr<UTextRenderComponent> Sign;
 };
@@ -69,7 +91,22 @@ public:
 	void PutOn(AKDShelf& InShelf, int32 InSlot);
 	void DropAt(const FVector& Where, float Yaw);
 	void ResetHome();
-	AKDCharacter* GetCarrier() const { return Carrier; }
+	/** Oyuncu veya NPC. */
+	ACharacter* GetCarrier() const { return Carrier; }
+	void TakeBy(ACharacter& Who);
+	/** Masada hazirlanmis, teslimata hazir paket. */
+	bool IsPacked() const { return bPacked; }
+	void SetPacked(bool b) { bPacked = b; }
+	/** Ortak sevkiyat icin fisi yazilmis depo kolisi. */
+	bool IsSealed() const { return bSealed; }
+	void SetSealed(bool b);
+	/** Isletme kolisi: malzeme, hazir paket veya ekipman. */
+	UPROPERTY(Replicated) FName Item;
+	/** Malzeme kolisinde kalan paketlik miktar. */
+	UPROPERTY(Replicated) int32 Units = 0;
+	UPROPERTY(Replicated) int32 Quality = 0;
+	bool IsEquipment() const;
+	FString ItemText() const;
 	AKDShelf* GetShelf() const { return Shelf; }
 	int32 GetSlot() const { return Slot; }
 	const TCHAR* LetterText() const;
@@ -77,13 +114,19 @@ public:
 	void Grips(FVector& L, FVector& R) const;
 	static constexpr float HalfX = 20.f, HalfY = 24.f, HalfZ = 16.f;
 
+	/** 0-3 depo kolisi, 4 Depo 7 kolisi (Item), 5 siparis paketi. */
 	UPROPERTY(EditAnywhere, Replicated, Category = "Kiyi") int32 Letter = 0;
+	UPROPERTY(Replicated) FName Order;
 	/** Ayni koli ayni yanlis raf icin bir kez ceza yazar. */
 	uint8 ErrorMask = 0;
 protected:
 	FTransform Goal() const;
+	void Relabel();
 	UFUNCTION() void OnRep_Moved();
-	UPROPERTY(ReplicatedUsing = OnRep_Moved) TObjectPtr<AKDCharacter> Carrier;
+	UPROPERTY(ReplicatedUsing = OnRep_Moved) TObjectPtr<ACharacter> Carrier;
+	UPROPERTY(Replicated) bool bPacked = false;
+	UFUNCTION() void OnRep_Sealed();
+	UPROPERTY(ReplicatedUsing = OnRep_Sealed) bool bSealed = false;
 	UPROPERTY(ReplicatedUsing = OnRep_Moved) TObjectPtr<AKDShelf> Shelf;
 	UPROPERTY(ReplicatedUsing = OnRep_Moved) int32 Slot = 0;
 	UPROPERTY(ReplicatedUsing = OnRep_Moved) FVector_NetQuantize Rest;
@@ -126,6 +169,8 @@ public:
 	virtual void Use(AKDCharacter& Who) override;
 	virtual FVector FocusPoint() const override;
 	bool IsOpen() const { return bOpen; }
+	/** NPC gecerken acilir, arkasindan kapanir. */
+	void PassNpc(const AActor& Who);
 	/** Metre: genislik ve yukseklik. */
 	UPROPERTY(EditAnywhere, Category = "Kiyi") float Width = 1.f;
 	UPROPERTY(EditAnywhere, Category = "Kiyi") float Height = 2.1f;
@@ -134,7 +179,7 @@ public:
 protected:
 	UPROPERTY(Replicated) bool bOpen = false;
 	UPROPERTY(Replicated) float Side = 1.f;
-	float Swing = 0.f;
+	float Swing = 0.f, CloseIn = -1.f;
 	UPROPERTY(VisibleAnywhere, Category = "Kiyi") TObjectPtr<UStaticMeshComponent> Leaf;
 };
 
@@ -181,36 +226,12 @@ public:
 	virtual void Use(AKDCharacter& Who) override;
 	virtual FVector FocusPoint() const override { return GetActorLocation() + FVector(0, 0, 95); }
 	UPROPERTY(EditAnywhere, Category = "Kiyi") bool bBusiness = false;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	/** Depo tezgahinda ayni anda bir kisi yazar. Isletme defterine herkes birlikte bakabilir. */
+	AKDCharacter* GetUser() const { return User; }
+	void Leave(const AKDCharacter* Who);
 protected:
+	UPROPERTY(Replicated) TObjectPtr<AKDCharacter> User;
 	UPROPERTY(VisibleAnywhere, Category = "Kiyi") TObjectPtr<UStaticMeshComponent> Table;
 };
 
-enum class EKDTalk : uint8 { Work, Start, Status, Overtime, Quit, Bye };
-
-/** Riza. Sabit yerde durur, saatine gore gelir gider. Ayni anda tek oyuncuyla konusur. */
-UCLASS()
-class AKDForeman : public AKDInteractable
-{
-	GENERATED_BODY()
-public:
-	AKDForeman();
-	virtual void BeginPlay() override;
-	virtual void Tick(float DeltaSeconds) override;
-	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
-	virtual FString Prompt(const AKDCharacter& Who, bool& bOk) const override;
-	virtual void Use(AKDCharacter& Who) override;
-	virtual FVector FocusPoint() const override { return GetActorLocation() + FVector(0, 0, 150); }
-
-	TArray<TPair<EKDTalk, FString>> Options(const AKDPlayerState& PS) const;
-	/** Sunucu: secimi uygular ve cevabi doner. bKeep false ise konusma biter. */
-	FString Answer(AKDCharacter& Who, EKDTalk Choice, bool& bKeep);
-	void EndTalk(const AKDCharacter* Who) { if (TalkingTo == Who) { TalkingTo = nullptr; } }
-	bool IsHere() const;
-	AKDCharacter* GetTalkingTo() const { return TalkingTo; }
-protected:
-	FString Greeting(const AKDPlayerState& PS) const;
-	UPROPERTY(Replicated) TObjectPtr<AKDCharacter> TalkingTo;
-	UPROPERTY(VisibleAnywhere, Category = "Kiyi") TObjectPtr<USkeletalMeshComponent> Mesh;
-	UPROPERTY(VisibleAnywhere, Category = "Kiyi") TObjectPtr<UKDLookComponent> Look;
-	UPROPERTY(VisibleAnywhere, Category = "Kiyi") TObjectPtr<UBoxComponent> Blocker;
-};

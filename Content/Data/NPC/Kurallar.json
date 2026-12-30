@@ -1,0 +1,876 @@
+{
+ "Manager": "Murat",
+ "Places": [
+  {
+   "Id": "Ev.Murat",
+   "Spots": [
+    {
+     "X": 35,
+     "Y": 70.9,
+     "Z": 4.6,
+     "Yaw": -90
+    }
+   ]
+  },
+  {
+   "Id": "Ev.Deniz",
+   "Spots": [
+    {
+     "X": 50,
+     "Y": 70.9,
+     "Z": 4.6,
+     "Yaw": -90
+    }
+   ]
+  },
+  {
+   "Id": "Ev.Cem",
+   "Spots": [
+    {
+     "X": 130,
+     "Y": 70.9,
+     "Z": 4.6,
+     "Yaw": -90
+    }
+   ]
+  },
+  {
+   "Id": "Ev.Selin",
+   "Spots": [
+    {
+     "X": 60.6,
+     "Y": 37.4,
+     "Z": 0,
+     "Yaw": -90
+    }
+   ]
+  },
+  {
+   "Id": "Ev.Eren",
+   "Spots": [
+    {
+     "X": 147,
+     "Y": 20,
+     "Z": 0,
+     "Yaw": 0
+    }
+   ]
+  },
+  {
+   "Id": "Depo.Masa",
+   "Spots": [
+    {
+     "X": 106,
+     "Y": 10,
+     "Z": 0,
+     "Yaw": 0
+    }
+   ],
+   "Inside": true,
+   "Alt": "Depo.Raf"
+  },
+  {
+   "Id": "Depo.Raf",
+   "Spots": [
+    {
+     "X": 111.5,
+     "Y": 24.2,
+     "Z": 0,
+     "Yaw": -90
+    },
+    {
+     "X": 106.5,
+     "Y": 24.2,
+     "Z": 0,
+     "Yaw": -90
+    }
+   ],
+   "Inside": true
+  },
+  {
+   "Id": "Depo.Koli",
+   "Spots": [
+    {
+     "X": 123,
+     "Y": 21.2,
+     "Z": 0,
+     "Yaw": 90
+    }
+   ],
+   "Inside": true,
+   "Alt": "Depo.Raf"
+  },
+  {
+   "Id": "Depo.Mola",
+   "Spots": [
+    {
+     "X": 127.65,
+     "Y": 27,
+     "Z": 0,
+     "Yaw": 0
+    },
+    {
+     "X": 129.35,
+     "Y": 27,
+     "Z": 0,
+     "Yaw": 180
+    }
+   ],
+   "Inside": true,
+   "Sit": true,
+   "Alt": "Depo.Raf"
+  },
+  {
+   "Id": "Depo.Makine",
+   "Spots": [
+    {
+     "X": 100.2,
+     "Y": 20,
+     "Z": 0,
+     "Yaw": 180
+    }
+   ],
+   "Inside": true,
+   "Alt": "Depo.Raf"
+  },
+  {
+   "Id": "Lokanta.Tezgah",
+   "Spots": [
+    {
+     "X": 64,
+     "Y": 45.2,
+     "Z": 0,
+     "Yaw": 90
+    }
+   ],
+   "Inside": true
+  },
+  {
+   "Id": "Lokanta.Kose",
+   "Spots": [
+    {
+     "X": 72.9,
+     "Y": 44.6,
+     "Z": 0,
+     "Yaw": 180
+    }
+   ],
+   "Inside": true,
+   "Sit": true,
+   "Alt": "Lokanta.Masa"
+  },
+  {
+   "Id": "Lokanta.Masa",
+   "Spots": [
+    {
+     "X": 59.65,
+     "Y": 41,
+     "Z": 0,
+     "Yaw": 0
+    },
+    {
+     "X": 61.35,
+     "Y": 41,
+     "Z": 0,
+     "Yaw": 180
+    },
+    {
+     "X": 68.15,
+     "Y": 41,
+     "Z": 0,
+     "Yaw": 0
+    },
+    {
+     "X": 69.85,
+     "Y": 41,
+     "Z": 0,
+     "Yaw": 180
+    }
+   ],
+   "Inside": true,
+   "Sit": true,
+   "Alt": "Lokanta.Bekleme"
+  },
+  {
+   "Id": "Lokanta.Bekleme",
+   "Spots": [
+    {
+     "X": 66.5,
+     "Y": 46,
+     "Z": 0,
+     "Yaw": 180
+    },
+    {
+     "X": 63,
+     "Y": 39.4,
+     "Z": 0,
+     "Yaw": -90
+    }
+   ],
+   "Inside": true
+  },
+  {
+   "Id": "Tamirhane.Tezgah",
+   "Spots": [
+    {
+     "X": 27.1,
+     "Y": 13,
+     "Z": 0,
+     "Yaw": 180
+    }
+   ],
+   "Inside": true,
+   "Alt": "Tamirhane.Lift"
+  },
+  {
+   "Id": "Tamirhane.Lift",
+   "Spots": [
+    {
+     "X": 32,
+     "Y": 10,
+     "Z": 0,
+     "Yaw": 0
+    }
+   ],
+   "Inside": true
+  },
+  {
+   "Id": "Tamirhane.Onu",
+   "Spots": [
+    {
+     "X": 38.5,
+     "Y": 2.9,
+     "Z": 0,
+     "Yaw": 90
+    }
+   ],
+   "Alt": "Tamirhane.Lift"
+  },
+  {
+   "Id": "Balikhane.Tezgah",
+   "Spots": [
+    {
+     "X": 3.4,
+     "Y": 0.9,
+     "Z": 0,
+     "Yaw": 180
+    },
+    {
+     "X": 3.4,
+     "Y": -0.9,
+     "Z": 0,
+     "Yaw": 180
+    }
+   ]
+  },
+  {
+   "Id": "Carsi.Tezgah",
+   "Spots": [
+    {
+     "X": 79.2,
+     "Y": 35.6,
+     "Z": 0,
+     "Yaw": -90
+    },
+    {
+     "X": 51.2,
+     "Y": 35.6,
+     "Z": 0,
+     "Yaw": -90
+    },
+    {
+     "X": 91.2,
+     "Y": 35.6,
+     "Z": 0,
+     "Yaw": -90
+    }
+   ]
+  },
+  {
+   "Id": "Rihtim.Bank",
+   "Spots": [
+    {
+     "X": 95,
+     "Y": -2.6,
+     "Z": 0,
+     "Yaw": 90
+    },
+    {
+     "X": 97,
+     "Y": -2.6,
+     "Z": 0,
+     "Yaw": 90
+    }
+   ]
+  },
+  {
+   "Id": "Iskele.Bas",
+   "Spots": [
+    {
+     "X": 145,
+     "Y": -8,
+     "Z": 0,
+     "Yaw": -90
+    }
+   ]
+  },
+  {
+   "Id": "Depo7.Isci",
+   "Spots": [
+    {
+     "X": 78,
+     "Y": 9.5,
+     "Z": 0,
+     "Yaw": 90
+    },
+    {
+     "X": 79.2,
+     "Y": 9.5,
+     "Z": 0,
+     "Yaw": 90
+    }
+   ],
+   "Inside": true
+  },
+  {
+   "Id": "Paket.Balikhane",
+   "Spots": [
+    {
+     "X": 4,
+     "Y": 3,
+     "Z": 0,
+     "Yaw": 0
+    }
+   ]
+  },
+  {
+   "Id": "Paket.BalikhaneArka",
+   "Spots": [
+    {
+     "X": 4,
+     "Y": 6.5,
+     "Z": 0,
+     "Yaw": 0
+    }
+   ]
+  },
+  {
+   "Id": "Paket.Tamirhane",
+   "Spots": [
+    {
+     "X": 30.5,
+     "Y": 16,
+     "Z": 0,
+     "Yaw": 0
+    }
+   ]
+  },
+  {
+   "Id": "Paket.Fenerci",
+   "Spots": [
+    {
+     "X": 141.4,
+     "Y": 41.4,
+     "Z": 0,
+     "Yaw": 0
+    }
+   ]
+  }
+ ],
+ "Events": [
+  {
+   "Id": "zamaninda_geldi",
+   "Text": "işe zamanında geldin",
+   "Trust": 3,
+   "Respect": 1,
+   "Weight": 1
+  },
+  {
+   "Id": "gec_geldi",
+   "Text": "işe geç geldin",
+   "Trust": -4,
+   "Respect": -1,
+   "Weight": 2
+  },
+  {
+   "Id": "gorev_tamam",
+   "Text": "vardiyanı bitirdin",
+   "Trust": 5,
+   "Respect": 2,
+   "Weight": 2
+  },
+  {
+   "Id": "gorev_eksik",
+   "Text": "vardiyan yarım kaldı",
+   "Trust": -3,
+   "Respect": -1,
+   "Weight": 2
+  },
+  {
+   "Id": "yarim_birakti",
+   "Text": "işi yarıda bıraktın",
+   "Trust": -7,
+   "Respect": -3,
+   "Weight": 3
+  },
+  {
+   "Id": "ise_gelmedi",
+   "Text": "işe gelmedin",
+   "Trust": -3,
+   "Respect": -1,
+   "Weight": 2
+  },
+  {
+   "Id": "soz_tutuldu",
+   "Text": "sözünü tuttun",
+   "Trust": 6,
+   "Respect": 3,
+   "Weight": 3
+  },
+  {
+   "Id": "siparis_gecikti",
+   "Text": "teslimatı geciktirdin",
+   "Trust": -4,
+   "Respect": -1,
+   "Weight": 2
+  },
+  {
+   "Id": "soz_bozuldu",
+   "Text": "sözünü tutmadın",
+   "Trust": -7,
+   "Respect": -4,
+   "Weight": 4
+  },
+  {
+   "Id": "borc_odendi",
+   "Text": "borcunu gününde ödedin",
+   "Trust": 8,
+   "Respect": 3,
+   "Weight": 3
+  },
+  {
+   "Id": "borc_gec_odendi",
+   "Text": "borcunu geç ödedin",
+   "Trust": -2,
+   "Respect": 0,
+   "Weight": 2
+  },
+  {
+   "Id": "borc_gecikti",
+   "Text": "borcunu geciktirdin",
+   "Trust": -5,
+   "Respect": -3,
+   "Weight": 3
+  },
+  {
+   "Id": "koli_dusurdu",
+   "Text": "koli düşürdün",
+   "Trust": -1,
+   "Respect": 0,
+   "Weight": 1,
+   "Seen": true,
+   "Hear": 12
+  },
+  {
+   "Id": "kacak_goruldu",
+   "Text": "seni mühürlü sandıkla gördü",
+   "Trust": -8,
+   "Respect": -5,
+   "Weight": 4,
+   "Illegal": true
+  },
+  {
+   "Id": "gunluk_odenmedi",
+   "Text": "gündeliğini alamadı",
+   "Trust": -6,
+   "Respect": -3,
+   "Weight": 3
+  },
+  {
+   "Id": "yardim_teklifi",
+   "Text": "yardım teklif ettin",
+   "Trust": 2,
+   "Respect": 1,
+   "Weight": 1
+  },
+  {
+   "Id": "sohbet",
+   "Text": "hâlini hatırını sordun",
+   "Trust": 1,
+   "Respect": 0,
+   "Weight": 1
+  },
+  {
+   "Id": "kaba",
+   "Text": "ters davrandın",
+   "Trust": -3,
+   "Respect": -2,
+   "Weight": 2
+  },
+  {
+   "Id": "makine_bozuk",
+   "Text": "makine bozuldu",
+   "Trust": 0,
+   "Respect": 0,
+   "Weight": 1
+  },
+  {
+   "Id": "deniz_yok",
+   "Text": "Deniz gelmedi",
+   "Trust": 0,
+   "Respect": 0,
+   "Weight": 1
+  }
+ ],
+ "Ranks": [
+  {
+   "Name": "Depo çalışanı",
+   "Pay": 90,
+   "Needs": []
+  },
+  {
+   "Name": "Kıdemli depocu",
+   "Pay": 110,
+   "Needs": [
+    {
+     "If": [
+      "performans>=65"
+     ],
+     "Text": "performans 65 (sende {performans})"
+    },
+    {
+     "If": [
+      "guven>=55"
+     ],
+     "Text": "Murat'ın güveni 55 (sende {guven})"
+    },
+    {
+     "If": [
+      "vardiya_sayisi>=3"
+     ],
+     "Text": "3 tam vardiya (sende {vardiya_sayisi})"
+    },
+    {
+     "If": [
+      "uyari=0"
+     ],
+     "Text": "açık uyarı olmaması"
+    }
+   ]
+  },
+  {
+   "Name": "Vardiya sorumlusu",
+   "Pay": 135,
+   "Needs": [
+    {
+     "If": [
+      "performans>=80"
+     ],
+     "Text": "performans 80 (sende {performans})"
+    },
+    {
+     "If": [
+      "guven>=75"
+     ],
+     "Text": "Murat'ın güveni 75 (sende {guven})"
+    },
+    {
+     "If": [
+      "vardiya_sayisi>=8"
+     ],
+     "Text": "8 tam vardiya (sende {vardiya_sayisi})"
+    },
+    {
+     "If": [
+      "ortalama>=85"
+     ],
+     "Text": "son üç vardiya ortalaması 85 (sende {ortalama})"
+    },
+    {
+     "If": [
+      "uyari=0"
+     ],
+     "Text": "açık uyarı olmaması"
+    }
+   ]
+  }
+ ],
+ "Decisions": [
+  {
+   "Id": "kov",
+   "If": [
+    "uyari>=2",
+    "kalite<70"
+   ],
+   "Text": "Üç kere söyledim. Yarın gelme, yerine başkası bakacak.",
+   "Do": [
+    "uyari",
+    "kov"
+   ]
+  },
+  {
+   "Id": "uyari_kotu",
+   "If": [
+    "kalite<40"
+   ],
+   "Text": "Böyle iş olmaz. Bunu uyarı yazıyorum.",
+   "Do": [
+    "uyari"
+   ]
+  },
+  {
+   "Id": "uyari_gec",
+   "If": [
+    "son_gec",
+    "uyari<2"
+   ],
+   "Text": "İş bitti ama geç başladın. Bir uyarı yazdım, temiz bir vardiya siler.",
+   "Do": [
+    "uyari"
+   ]
+  },
+  {
+   "Id": "uyari_son",
+   "If": [
+    "son_gec"
+   ],
+   "Text": "Yine geç. Defterde yer kalmadı, bir daha olursa konuşmayız bile.",
+   "Do": []
+  },
+  {
+   "Id": "terfi",
+   "If": [
+    "terfi_hazir",
+    "kalite>=80"
+   ],
+   "Text": "Seni izliyorum. Bundan sonra {rutbe_adi} sensin, vardiyan {maas} lira.",
+   "Do": [
+    "terfi"
+   ]
+  },
+  {
+   "Id": "uyari_sil",
+   "If": [
+    "uyari>0",
+    "kalite>=80"
+   ],
+   "Text": "Temiz iş. Uyarılarından birini sildim.",
+   "Do": [
+    "uyari_sil"
+   ]
+  },
+  {
+   "Id": "zam",
+   "If": [
+    "ortalama>=90",
+    "vardiya_sayisi>=5",
+    "zam_gecen>=5",
+    "zam<30"
+   ],
+   "Text": "Haftalardır aynı düzen. Vardiyana on lira ekledim.",
+   "Do": [
+    "zam:10"
+   ]
+  },
+  {
+   "Id": "iyi_vardiya",
+   "If": [
+    "kalite>=100",
+    "guven>=50"
+   ],
+   "Text": "Hatasız ve saatinde. Yarın gelirsen iyi vardiya senin, on lira fazla.",
+   "Do": [
+    "iyi_vardiya"
+   ]
+  },
+  {
+   "Id": "hatali",
+   "If": [
+    "son_hata>0"
+   ],
+   "Text": "Bitti, ama {son_hata} yanlış raf var. Etiketi okumadan yürüme.",
+   "Do": []
+  },
+  {
+   "Id": "normal",
+   "If": [],
+   "Text": "Tamamdır. Yarın aynı saatte.",
+   "Do": []
+  }
+ ],
+ "Orders": [
+  {
+   "Id": "selin_balik",
+   "Name": "Balık kasası",
+   "Giver": "Selin",
+   "To": "Selin",
+   "From": "Paket.Balikhane",
+   "Where": "Balıkhane kapısı",
+   "Pay": 40,
+   "Due": "21.00"
+  },
+  {
+   "Id": "cem_takim",
+   "Name": "Takım çantası",
+   "Giver": "Cem",
+   "To": "Murat",
+   "From": "Paket.Tamirhane",
+   "Where": "Tamirhane",
+   "Pay": 35,
+   "Due": "16.30"
+  },
+  {
+   "Id": "eren_fener",
+   "Name": "Fener parçası",
+   "Giver": "Eren",
+   "To": "Cem",
+   "From": "Paket.Fenerci",
+   "Where": "Fenerci'nin evi",
+   "Pay": 45,
+   "Due": "17.00",
+   "DueDays": 1
+  },
+  {
+   "Id": "eren_gece",
+   "Name": "Mühürlü sandık",
+   "Giver": "Eren",
+   "To": "Eren",
+   "From": "Paket.BalikhaneArka",
+   "Where": "Balıkhane'nin arkası (Eren gece Kırık İskele'de)",
+   "Pay": 120,
+   "Due": "01.30",
+   "Illegal": true
+  }
+ ],
+ "WorldEvents": [
+  {
+   "Id": "makine_bozuk",
+   "Day": 3,
+   "Every": 7,
+   "At": "10.00",
+   "Minutes": 120,
+   "Npc": "Cem",
+   "Place": "Depo.Makine",
+   "Act": "Calis",
+   "Say": "Depodaki kantar yine takılmış. Bakıp geliyorum."
+  },
+  {
+   "Id": "deniz_yok",
+   "Day": 5,
+   "Every": 7,
+   "At": "07.00",
+   "Minutes": 600,
+   "Npc": "Deniz",
+   "Place": "Ev.Deniz",
+   "Act": "Ev",
+   "Say": ""
+  }
+ ],
+ "Chats": [
+  {
+   "A": "Deniz",
+   "B": "Murat",
+   "Place": "Depo",
+   "Lines": [
+    "Abi, yeni gelen fena değil sanki.",
+    "Fena olmamak yetmez. Yarın da gelsin.",
+    "Sen de ilk gün bana böyle demiştin.",
+    "Dedim. Hâlâ geliyorsun."
+   ]
+  },
+  {
+   "A": "Murat",
+   "B": "Deniz",
+   "Place": "Depo",
+   "Lines": [
+    "Öğleden sonra iki kamyon var.",
+    "Belim duymasın abi."
+   ]
+  },
+  {
+   "A": "Deniz",
+   "B": "Murat",
+   "Place": "Depo",
+   "Lines": [
+    "Çay koydum, soğumadan iç.",
+    "Beş dakika. Sonra koliler."
+   ]
+  },
+  {
+   "A": "Selin",
+   "B": "Eren",
+   "Place": "Lokanta",
+   "Lines": [
+    "Yine köşede, yine borç defteriyle.",
+    "Defter boş kalınca insanlar da boş kalıyor.",
+    "Masam boş kalmasın, o yeter."
+   ]
+  },
+  {
+   "A": "Selin",
+   "B": "Cem",
+   "Place": "Lokanta",
+   "Lines": [
+    "Fırının kapısı yine gıcırdıyor usta.",
+    "Yağla geçer. Akşama uğrarım.",
+    "Çorban benden o zaman."
+   ]
+  },
+  {
+   "A": "Cem",
+   "B": "Eren",
+   "Place": "Lokanta",
+   "Lines": [
+    "Geçen getirdiğin parça sağlamdı.",
+    "Benim getirdiğim hep sağlamdır.",
+    "Nereden geldiğini sormuyorum."
+   ]
+  },
+  {
+   "A": "Cem",
+   "B": "Murat",
+   "Place": "Depo",
+   "Lines": [
+    "Kantarın yayı yorulmuş, bugünü çıkarır.",
+    "Yarını da çıkarsın usta."
+   ]
+  },
+  {
+   "A": "Cem",
+   "B": "Deniz",
+   "Place": "Depo",
+   "Lines": [
+    "Şuna bir ışık tut.",
+    "Tuttum usta. Bozuk olan ne?",
+    "Sabrım."
+   ]
+  },
+  {
+   "A": "Selin",
+   "B": "",
+   "Place": "Lokanta",
+   "Lines": [
+    "Hoş geldin, mercimek yeni çıktı.",
+    "Bir tane koy o zaman."
+   ]
+  },
+  {
+   "A": "Deniz",
+   "B": "",
+   "Place": "Lokanta",
+   "Lines": [
+    "Bugün hava dönecek gibi.",
+    "Rıhtımın havası hep öyle."
+   ]
+  },
+  {
+   "A": "Murat",
+   "B": "",
+   "Place": "Carsi",
+   "Lines": [
+    "Domates bu fiyata olur mu?",
+    "Dün daha da pahalıydı."
+   ]
+  }
+ ]
+}
