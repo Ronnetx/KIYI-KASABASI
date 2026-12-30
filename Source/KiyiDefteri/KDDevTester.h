@@ -45,6 +45,14 @@ protected:
 	void BuildNpc(AKDCharacter& Pawn);
 	/** Cevre, isik ve hava. Atmosphere/KDAtmosTest.cpp */
 	void BuildAtmos(AKDCharacter& Pawn);
+	/** Tamirhane ve lokanta vardiyalari. Work/KDWorkTest.cpp */
+	void BuildWork(AKDCharacter& Pawn);
+	/** Triportor. Work/KDRideTest.cpp */
+	void BuildRide(AKDCharacter& Pawn);
+	/** Gece devriyesi. NPC/KDPatrolTest.cpp */
+	void BuildPatrol(AKDCharacter& Pawn);
+	/** Kayit, gece ve isletmenin seyrek halleri. Work/KDSafeTest.cpp */
+	void BuildSafe(AKDCharacter& Pawn);
 	bool KDMaterialOk() const;
 	void Press(const FKey& Key, bool bHold = false);
 	void AimAt(const FVector& Point);

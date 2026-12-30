@@ -359,7 +359,8 @@
    "Node": "ana",
    "If": [
     "!vardiyada",
-    "bugun_calisti"
+    "bugun_calisti",
+    "depocu"
    ],
    "Text": "Bugün nasıldım?",
    "Say": [
@@ -396,7 +397,8 @@
     "!vardiyada",
     "bugun_calisti",
     "!mesai_yapti",
-    "!kovuldu"
+    "!kovuldu",
+    "depocu"
    ],
    "Text": "Deniz'in kolilerini ben alayım mı? ({mesai_koli} koli, {mesai_maas} lira)",
    "Say": [
@@ -419,7 +421,8 @@
     "bugun_calisti",
     "!mesai_yapti",
     "guven>=55",
-    "!kovuldu"
+    "!kovuldu",
+    "depocu"
    ],
    "Text": "Mesaiye kalayım mı? ({mesai_koli} koli, {mesai_maas} lira)",
    "Say": [
@@ -441,7 +444,8 @@
     "bugun_calisti",
     "!mesai_yapti",
     "guven<55",
-    "!kovuldu"
+    "!kovuldu",
+    "depocu"
    ],
    "Text": "Mesai var mı?",
    "Say": [

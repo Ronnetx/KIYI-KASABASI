@@ -201,6 +201,76 @@
   {
    "Node": "ana",
    "If": [
+    "is:tamirhane"
+   ],
+   "Text": "Tamirhanede çalışayım. (3 araç, {maas:tamirhane} lira)",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Önce kulağını ver, sonra elini. Parçalar arkadaki dolapta."
+    }
+   ],
+   "Do": [
+    "is:tamirhane"
+   ],
+   "Goto": "bitir"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "burada_vardiyada"
+   ],
+   "Text": "Bugün bırakmam gerek. (Güven kaybedersin)",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Yarım iş, iki iş demek. Git hadi."
+    }
+   ],
+   "Do": [
+    "birak"
+   ],
+   "Goto": "bitir"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "arac=0",
+    "guven>=30"
+   ],
+   "Text": "Şu triportör satılık mı? ({arac_fiyat} lira)",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Kapının önünde. Kasası dört koli alır, yokuşta nazlanır. Merdivene sürme."
+    }
+   ],
+   "Do": [
+    "arac_al"
+   ],
+   "Goto": "bitir"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "arac=1",
+    "arac_bakim<=4"
+   ],
+   "Text": "Triportörün bakımını yapar mısın? ({arac_bakim_fiyat} lira)",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Yağı değişti, zinciri gerildi. İki hafta idare eder."
+    }
+   ],
+   "Do": [
+    "arac_bakim"
+   ],
+   "Goto": "ana"
+  },
+  {
+   "Node": "ana",
+   "If": [
     "musteri:cem_parca=1"
    ],
    "Text": "Yedek parça paketi hazırlayayım mı? ({musteri:cem_parca})",

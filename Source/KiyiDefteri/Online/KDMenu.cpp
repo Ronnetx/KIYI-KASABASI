@@ -56,7 +56,7 @@ bool AKDMenuHUD::HasSave(int32 i) { return UGameplayStatics::DoesSaveGameExist(S
 FString AKDMenuHUD::SlotText(int32 i)
 {
 	if (!HasSave(i)) { return FString::Printf(TEXT("Kayıt %d: boş"), i + 1); }
-	const UKDSave* S = Cast<UKDSave>(UGameplayStatics::LoadGameFromSlot(SlotName(i), 0));
+	const UKDSave* S = UKDSave::Read(SlotName(i));
 	if (!S) { return FString::Printf(TEXT("Kayıt %d: okunamıyor, yedeği açılacak"), i + 1); }
 	FString Names;
 	for (const FKDRecord& R : S->Players) { Names += (Names.IsEmpty() ? TEXT("") : TEXT(", ")) + R.Name; }

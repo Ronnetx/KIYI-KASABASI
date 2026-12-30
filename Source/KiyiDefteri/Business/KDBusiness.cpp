@@ -1,4 +1,5 @@
 #include "Business/KDBusiness.h"
+#include "Work/KDTrike.h"
 #include "Business/KDEconomy.h"
 #include "Business/KDStation.h"
 #include "KDCharacter.h"
@@ -167,7 +168,7 @@ TArray<AKDCrate*> UKDBusinessComponent::Crates() const
 int32 UKDBusinessComponent::Stock(FName Material) const
 {
 	int32 N = 0;
-	for (const AKDCrate* C : Crates()) { if (C->Item == Material && C->GetShelf()) { N += C->Units; } }
+	for (const AKDCrate* C : Crates()) { if (C->Item == Material && C->GetShelf() && C->GetShelf()->Letter == 4) { N += C->Units; } }
 	return N;
 }
 
@@ -207,7 +208,7 @@ bool UKDBusinessComponent::StartJob(AKDStation& At, ACharacter& Worker, FName Pr
 		for (AKDCrate* C : All)
 		{
 			if (Left <= 0) { break; }
-			if (C->Item != N.Id || !C->GetShelf() || C->Units <= 0) { continue; }
+			if (C->Item != N.Id || !C->GetShelf() || C->GetShelf()->Letter != 4 || C->Units <= 0) { continue; }
 			const int32 Take = FMath::Min(Left, C->Units);
 			C->Units -= Take; Left -= Take; C->ForceNetUpdate();
 			C->ForceNetUpdate();
@@ -699,7 +700,8 @@ void UKDBusinessComponent::Store(FKDBizSave& S) const
 	const UKDEconomyComponent* E = Money();
 	S.Log = E->Log; S.Days = E->Days; S.Keys = E->Keys; S.NextTx = E->NextId;
 	// Dunya henuz kurulmadiysa okunan kayit aynen geri yazilir.
-	if (bPending) { S.Equipment = Pending.Equipment; S.Crates = Pending.Crates; return; }
+	if (bPending) { S.Equipment = Pending.Equipment; S.Crates = Pending.Crates; S.Trike = Pending.Trike; return; }
+	if (const AKDTrike* T = AKDTrike::Get(GetWorld())) { S.Trike.bOwned = true; S.Trike.Location = T->GetActorLocation(); S.Trike.Yaw = T->GetActorRotation().Yaw; S.Trike.CareDay = T->CareDay; S.Trike.FuelDay = T->FuelDay; }
 	for (TActorIterator<AKDStation> It(GetWorld()); It; ++It)
 	{
 		if (!IsValid(*It)) { continue; }
@@ -741,6 +743,12 @@ void UKDBusinessComponent::Restore()
 	if (!bPending) { return; }
 	bPending = false;
 	TMap<int32, AKDShelf*> Shelves;
+	if (Pending.Trike.bOwned)
+	{
+		AKDTrike* T = AKDTrike::Spawn(*GetWorld(), Pending.Trike.Location, Pending.Trike.Yaw);
+		T->CareDay = Pending.Trike.CareDay; T->FuelDay = Pending.Trike.FuelDay;
+		if (T->Cargo) { Shelves.Add(AKDCargo::CargoSerial, T->Cargo); }
+	}
 	for (const FKDEquipSave& X : Pending.Equipment)
 	{
 		AActor* A = SpawnEquipment(X.Id, X.Location, X.Yaw, X.Serial);

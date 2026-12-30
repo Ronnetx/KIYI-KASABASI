@@ -34,6 +34,9 @@ public:
 	/** Isletme yonetim ekraninin bir bolumu. */
 	void OpenBusiness(int32 Tab);
 	void OpenStation(class AKDStation* S);
+	void OpenStock(class AKDStock* S);
+	void OpenPatrol(class AKDPatrol* G);
+	void OpenRepair(class AKDRepair* R);
 	/** Kendi Widget Blueprint ekranini baglamak icin, bos ise C++ ekrani. */
 	UPROPERTY(Config) TSoftClassPtr<class UKDBizWidget> BizScreen;
 	virtual void ToggleMenu();
@@ -63,7 +66,9 @@ protected:
 	FString WalkText() const;
 	FString PlayersText() const;
 	/** Baglanti zayiflayinca gorunur. */
+public:
 	FString LinkText() const;
+protected:
 	void TickStopwatch();
 
 	TSharedPtr<SWidget> Root, Panel;
@@ -80,6 +85,8 @@ protected:
 	UPROPERTY() TObjectPtr<class UKDBizWidget> BizWidget;
 	int32 BizTab = -1, LiveKey = 0;
 	TWeakObjectPtr<class AKDStation> OpenAt;
+	TWeakObjectPtr<class AKDRepair> RepairAt;
+	int32 LastMoney = -1;
 	bool bPockets = false, bStopwatch = false;
 	bool bPlayersOpen = false, bLobbyShown = false;
 

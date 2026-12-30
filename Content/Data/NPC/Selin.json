@@ -172,6 +172,40 @@
   {
    "Node": "ana",
    "If": [
+    "is:restoran"
+   ],
+   "Text": "Serviste çalışayım. (6 masa, {maas:restoran} lira ve bahşiş)",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Önlüğü al. Masa numarasını karıştırma, tabağı soğutma."
+    }
+   ],
+   "Do": [
+    "is:restoran"
+   ],
+   "Goto": "bitir"
+  },
+  {
+   "Node": "ana",
+   "If": [
+    "burada_vardiyada"
+   ],
+   "Text": "Bugün bırakmam gerek. (Güven kaybedersin)",
+   "Say": [
+    {
+     "If": [],
+     "Text": "Masalar dolu ama peki. Bunu unutmam."
+    }
+   ],
+   "Do": [
+    "birak"
+   ],
+   "Goto": "bitir"
+  },
+  {
+   "Node": "ana",
+   "If": [
     "suphe>=50"
    ],
    "Text": "İş verir misin?",

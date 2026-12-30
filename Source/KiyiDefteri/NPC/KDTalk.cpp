@@ -1,4 +1,5 @@
 #include "NPC/KDTalk.h"
+#include "Work/KDTrike.h"
 #include "NPC/KDNpcData.h"
 #include "NPC/KDNpcDirector.h"
 #include "KDCharacter.h"
@@ -14,7 +15,7 @@ namespace
 {
 	const TCHAR* Ops[] = { TEXT(">="), TEXT("<="), TEXT("="), TEXT(">"), TEXT("<") };
 	const TCHAR* Actions[] = { TEXT("vardiya"), TEXT("mesai"), TEXT("ek_gorev"), TEXT("birak"), TEXT("siparis"), TEXT("musteri"), TEXT("ekipman"), TEXT("borc_al"), TEXT("borc_ode"), TEXT("ise_al"),
-		TEXT("isten_cikar"), TEXT("alacak_ode"), TEXT("olay"), TEXT("uyari"), TEXT("uyari_sil"), TEXT("kov"), TEXT("geri_al"), TEXT("terfi"), TEXT("zam"), TEXT("iyi_vardiya") };
+		TEXT("isten_cikar"), TEXT("alacak_ode"), TEXT("olay"), TEXT("uyari"), TEXT("uyari_sil"), TEXT("kov"), TEXT("geri_al"), TEXT("terfi"), TEXT("zam"), TEXT("iyi_vardiya"), TEXT("is"), TEXT("arac_al"), TEXT("arac_bakim") };
 
 	using FGet = float (*)(const AKDPlayerState&, const FKDRecord&, const AKDGameState&, const FKDRel*, FName);
 #define V(Name, Expr) { TEXT(Name), [](const AKDPlayerState& PS, const FKDRecord& D, const AKDGameState& GS, const FKDRel* R, FName Npc) -> float { return float(Expr); } }
@@ -25,7 +26,7 @@ namespace
 			V("tutulan", R ? R->Kept : 0), V("tutulmayan", R ? R->Broken : 0), V("gorusmeyeli", R && R->LastDay > 0 ? GS.GetClock().Day - R->LastDay : 0),
 			V("gun", GS.GetClock().Day), V("saat", GS.GetClock().Minute), V("haftasonu", (GS.GetClock().Day - 1) % 7 >= 5),
 			V("yagmur", GS.GetRain()), V("sis", GS.GetFog()),
-			V("vardiyada", D.bOnShift), V("bugun_calisti", D.ShiftDay == GS.GetClock().Day), V("dun_calisti", !D.Shifts.IsEmpty() && D.Shifts.Last().Day == GS.GetClock().Day - 1),
+			V("vardiyada", D.bOnShift && (D.JobId() == TEXT("depo") || FKDBizData::Get().Job(D.JobId()).Boss == Npc)), V("burada_vardiyada", D.bOnShift && FKDBizData::Get().Job(D.JobId()).Boss == Npc), V("depocu", D.JobId() == TEXT("depo")), V("bugun_calisti", D.ShiftDay == GS.GetClock().Day), V("dun_calisti", !D.Shifts.IsEmpty() && D.Shifts.Last().Day == GS.GetClock().Day - 1),
 			V("performans", D.Perf), V("kalite", D.Shifts.IsEmpty() ? 0 : D.Shifts.Last().Quality), V("son_hata", D.Shifts.IsEmpty() ? 0 : D.Shifts.Last().Errors),
 			V("son_gec", !D.Shifts.IsEmpty() && D.Shifts.Last().bLate), V("son_eksik", !D.Shifts.IsEmpty() && D.Shifts.Last().Done < D.Shifts.Last().Target),
 			V("ortalama", D.AverageQuality()), V("vardiya_sayisi", D.ShiftCount), V("yapilan", D.ShiftDone), V("hedef", D.ShiftTarget), V("hata", D.ShiftErrors),
@@ -36,6 +37,8 @@ namespace
 			V("eldiven_fiyat", UKDRules::Get().GlovesPrice), V("kayis_fiyat", UKDRules::Get().StrapPrice), V("borc_tutar", UKDRules::Get().LoanAmount), V("borc_geri", UKDRules::Get().LoanBack),
 			V("kiralandi", GS.bLeased), V("itibar", GS.BizRep), V("asama", GS.BizStage()), V("kasa", GS.Till), V("gunluk_ucret", FKDBizData::Get().WorkerPay),
 			V("calisan_yeri", GS.Biz->FreeJobs()), V("calisanim", std::as_const(*GS.Biz).Employee(Npc) != nullptr), V("alacak", std::as_const(*GS.Biz).Employee(Npc) ? std::as_const(*GS.Biz).Employee(Npc)->Owed : 0),
+			V("arac", AKDTrike::Get(PS.GetWorld()) != nullptr), V("arac_fiyat", R && R->Trust >= FKDBizData::Get().Trike.FriendTrust ? FKDBizData::Get().Trike.FriendPrice : FKDBizData::Get().Trike.Price),
+			V("arac_bakim", AKDTrike::Get(PS.GetWorld()) ? AKDTrike::Get(PS.GetWorld())->CareDay + FKDBizData::Get().Trike.CareDays - GS.GetClock().Day : 99), V("arac_bakim_fiyat", FKDBizData::Get().Trike.Care),
 			V("suphe", D.Suspicion), V("yetkili", GS.Biz->Can(PS.GetPlayerName(), EKDBizCmd::Gorev)),
 		};
 		return T;
@@ -55,7 +58,7 @@ bool KDTalk::IsKnownKey(const FString& Key)
 {
 	FString A, B;
 	if (!Key.Split(TEXT(":"), &A, &B)) { return Table().Contains(Key) || Key == TEXT("terfi_eksik"); }
-	return !B.IsEmpty() && (A == TEXT("hatira") || A == TEXT("bugun") || A == TEXT("siparis") || A == TEXT("sehir") || (A == TEXT("musteri") && FKDBizData::Get().Order(*B)));
+	return !B.IsEmpty() && (A == TEXT("hatira") || A == TEXT("bugun") || A == TEXT("siparis") || A == TEXT("sehir") || ((A == TEXT("is") || A == TEXT("maas")) && !FKDBizData::Get().Job(*B).Id.IsNone()) || (A == TEXT("musteri") && FKDBizData::Get().Order(*B)));
 }
 
 bool KDTalk::IsKnownAction(const FString& Action)
@@ -108,6 +111,8 @@ float KDTalk::Value(const AKDPlayerState& PS, FName Npc, const FString& Key)
 		if (A == TEXT("siparis")) { return GS->OrderState(*B, PS.GetPlayerName()); }
 		if (A == TEXT("musteri")) { const FKDBizOrderDef* O = FKDBizData::Get().Order(*B); return O ? GS->Biz->OfferState(*O, PS) : 0.f; }
 		if (A == TEXT("sehir")) { return Data.City.WorldEvents.ContainsByPredicate([&](const FKDWorldEvent& E) { return E.Id == *B && E.IsOn(C.Day, C.Minute); }); }
+		if (A == TEXT("is")) { return PS.WhyNotWork(*B).IsEmpty(); }
+		if (A == TEXT("maas")) { return D.PayFor(*B); }
 		const FKDMemory* M = R ? R->Recall(*B) : nullptr;
 		if (A == TEXT("bugun")) { return M && M->Day == C.Day; }
 		return M ? C.Day - M->Day + 1 : 0.f; // hatira: 1 bugun, 2 dun ...
@@ -174,7 +179,14 @@ bool KDTalk::Do(const FString& Action, AKDCharacter* Who, AKDPlayerState& PS, FN
 		for (TActorIterator<AKDCrate> It(W); It; ++It) { Free += It->Letter < 4 && !It->GetShelf() && !It->GetCarrier(); }
 		if (Free < R.ShiftCrates * 2) { for (TActorIterator<AKDCrate> It(W); It; ++It) { if (It->Letter < 4 && It->GetShelf()) { It->ResetHome(); } } }
 	};
-	if (A == TEXT("vardiya"))
+	if ((A == TEXT("vardiya") || A == TEXT("mesai") || A == TEXT("ek_gorev")) && PS.Get().bOnShift) { Why = TEXT("Önce elindeki vardiyayı bitir."); return false; }
+	if (A == TEXT("is"))
+	{
+		Why = PS.WhyNotWork(*B);
+		if (!Why.IsEmpty()) { return false; }
+		PS.StartShift(C.Day, C.Minute, false, *B);
+	}
+	else if (A == TEXT("vardiya"))
 	{
 		if (C.Minute >= R.ShiftCloses) { Why = TEXT("Paydos oldu. Yarın 08.00'de gel."); return false; }
 		Begin(false, 0);
@@ -188,6 +200,18 @@ bool KDTalk::Do(const FString& Action, AKDCharacter* Who, AKDPlayerState& PS, FN
 		const int32 Level = FCString::Atoi(*B);
 		if (PS.Get().Gear >= Level || !PS.ChangeMoney(-(Level == 1 ? R.GlovesPrice : R.StrapPrice), TEXT("ekipman"), EKDMoney::Ekipman)) { Why = TEXT("Paran yetmiyor. Sonra gel, kimseye satmam."); return false; }
 		PS.Edit().Gear = Level;
+	}
+	else if (A == TEXT("arac_al"))
+	{
+		if (!Who || AKDTrike::Get(PS.GetWorld())) { return false; }
+		if (!AKDTrike::Pay(*Who, FMath::RoundToInt(Value(PS, Npc, TEXT("arac_fiyat"))), EKDMoney::Ekipman, TEXT("triportör"))) { Why = TEXT("Parayı tamamla, anahtar sende."); return false; }
+		AKDTrike::Spawn(*PS.GetWorld(), FVector(3350, 20, 2), 0.f)->CareDay = C.Day;
+	}
+	else if (A == TEXT("arac_bakim"))
+	{
+		AKDTrike* T = AKDTrike::Get(PS.GetWorld());
+		if (!T || !Who || !AKDTrike::Pay(*Who, FKDBizData::Get().Trike.Care, EKDMoney::Bakim, TEXT("triportör bakımı"))) { Why = TEXT("Yağ da para, filtre de. Tamamını getir."); return false; }
+		T->CareDay = C.Day;
 	}
 	else if (A == TEXT("borc_al"))
 	{

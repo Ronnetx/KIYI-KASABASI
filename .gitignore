@@ -10,3 +10,7 @@ DerivedDataCache/
 Content/Characters/Mannequins/
 Content/Developers/
 Content/Collections/
+
+# Uretilen dosyalar
+Build/
+__pycache__/

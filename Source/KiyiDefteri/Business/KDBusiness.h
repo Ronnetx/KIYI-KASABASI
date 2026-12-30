@@ -99,6 +99,17 @@ struct FKDCrateSave
 	UPROPERTY() float Yaw = 0.f;
 };
 
+USTRUCT()
+struct FKDTrikeSave
+{
+	GENERATED_BODY()
+	UPROPERTY() bool bOwned = false;
+	UPROPERTY() FVector Location = FVector::ZeroVector;
+	UPROPERTY() float Yaw = 0.f;
+	UPROPERTY() int32 CareDay = 1;
+	UPROPERTY() int32 FuelDay = 0;
+};
+
 /** Isletmenin kayit dosyasindaki hali. Ad, kira durumu, kasa, satilan paket ve itibar UKDSave icindeki eski alanlarindadir. */
 USTRUCT()
 struct FKDBizSave
@@ -120,6 +131,8 @@ struct FKDBizSave
 	UPROPERTY() TArray<FKDDaySum> Days;
 	UPROPERTY() TArray<FString> Keys;
 	UPROPERTY() int32 NextTx = 1;
+	/** Ortak triportor. Depo 7 kiralanmadan da alinabilir. */
+	UPROPERTY() FKDTrikeSave Trike;
 };
 
 /** Ortak isletme: seviye, ekipman, malzeme, musteri siparisi, calisan, gun sonu. Butun degisiklikler sunucudadir. */

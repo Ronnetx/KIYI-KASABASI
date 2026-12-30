@@ -126,7 +126,8 @@ void UKDLookComponent::Rebuild()
 	if (Mesh->GetSkeletalMeshAsset() != Asset) { Mesh->SetSkeletalMeshAsset(Asset); }
 	Mesh->SetRelativeScale3D(FVector(Look.Body ? 0.945f : 1.f));
 
-	const FLinearColor Own = PlayerColor(Look.Slot);
+	const bool bGuard = Outfit == EKDOutfit::Devriye;
+	const FLinearColor Own = bGuard ? Hex(TEXT("2B2E33")) : PlayerColor(Look.Slot);
 	const FLinearColor Hair = Hex(HairHex[Look.HairColor]);
 	const bool bOver = Outfit == EKDOutfit::Tulum;
 	for (int32 i = 0; i < Mesh->GetNumMaterials(); ++i)
@@ -152,6 +153,7 @@ void UKDLookComponent::Rebuild()
 		AddPart(Hats[Look.Slot], TEXT("head"), Own);
 		AddPart(Bags[Look.Slot], BagBones[Look.Slot], Own * 0.55f);
 	}
+	if (bGuard) { AddPart(TEXT("SM_Kasket"), TEXT("head"), Own); }
 	if (!bOver) { AddPart(Look.Top ? TEXT("SM_PaltoEtek") : TEXT("SM_MontEtek"), TEXT("pelvis"), Own); Skirt = Parts.Num() ? Parts.Last() : nullptr; }
 	if (Look.Scarf) { AddPart(TEXT("SM_Atki"), TEXT("neck_01"), Own * 0.8f); }
 	if (Look.Hair == 4 && Look.Slot != 2) // Kapusonun altinda topuz gorunmez.

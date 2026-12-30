@@ -238,7 +238,7 @@ m.save("SM_AletDolabi")
 
 
 def trike(part):
-    """Triportor 260 cm. Govde, karartilar ve far ayri malzeme alir diye uc parca."""
+    """Triportor 260 cm. Govde, karartilar ve far ve on cam ayri malzeme alir diye dort parca."""
     m = Mesh()
     if part == 0:
         m.box(-130, 10, -64, 64, 48, 54)
@@ -264,14 +264,18 @@ def trike(part):
                 q = [(p[0][0], y - 7, p[0][1]), (p[1][0], y - 7, p[1][1]), (p[1][0], y + 7, p[1][1]), (p[0][0], y + 7, p[0][1])]
                 m.tri(q[0], q[1], q[2], n0, n1, n1).tri if False else m.tri(q[0], q[1], q[2], n0, n1, n1)
                 m.tri(q[0], q[2], q[3], n0, n1, n0)
-        m.box(78, 79, -52, 52, 94, 146).box(22, 46, -46, 46, 60, 66)
+        m.box(22, 46, -46, 46, 60, 66)
+        # gidon: iki elcik ve direksiyon borusu
+        m.box(56, 60, -34, 34, 101, 105).box(57, 63, -3, 3, 60, 103)
+    elif part == 3:
+        m.box(78, 79, -52, 52, 94, 146)
     else:
         m.box(112, 115, -30, -16, 62, 76).box(112, 115, 16, 30, 62, 76)
     return m
 
 
 TAU = 2 * math.pi
-for i, n in enumerate(("Govde", "Kara", "Far")):
+for i, n in enumerate(("Govde", "Kara", "Far", "Cam")):
     trike(i).save("SM_Triportor" + n)
 m = Mesh()
 for y in (-70, 70):

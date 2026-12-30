@@ -1,4 +1,5 @@
 #include "NPC/KDNpc.h"
+#include "KDSound.h"
 #include "Business/KDBusiness.h"
 #include "Business/KDStation.h"
 #include "NPC/KDNpcDirector.h"
@@ -650,6 +651,7 @@ void AKDNpc::Tick(float DeltaSeconds)
 	FKDAnimInput& A = Look->Anim;
 	const FVector Vel = GetVelocity();
 	A.Speed = bSeated ? 0.f : Vel.Size2D();
+	KDFootstep(*this, StepLeft, A.Speed * DeltaSeconds);
 	if (A.Speed > 5.f) { A.Direction = FRotator::NormalizeAxis(Vel.Rotation().Yaw - GetActorRotation().Yaw); }
 	A.Sit = bSeated ? 1.f : 0.f;
 	A.Talk = State == EKDNpcState::Konusuyor && IsLineFresh() ? 1.f : 0.f;

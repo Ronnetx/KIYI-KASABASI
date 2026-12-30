@@ -1,0 +1,14 @@
+﻿KIYI DEFTERİ (deneme sürümü)
+
+Açmak için: KiyiDefteri.exe
+İlk açılışta Windows "bilinmeyen yayıncı" uyarısı verebilir, çünkü dosya imzalı değildir.
+
+Birlikte oynamak (en fazla 4 kişi, aynı ağ):
+  1. Herkeste aynı klasörün kopyası olmalı.
+  2. Bir kişi "Ortak oyun kur" der. Güvenlik duvarı sorarsa "Özel ağlar" yeterlidir.
+  3. Diğerleri "Oyuna katıl" listesinden girer. Listede çıkmazsa kuranın adresi yazılır.
+
+Tuşlar: WASD yürü, fare bak, Shift koş, Boşluk zıpla, C çömel, E kullan, F bırak,
+V omuz kamerası, Tab üstündekiler, Esc menü, 1-9 seçenek.
+
+Kayıtlar: %LOCALAPPDATA%\KiyiDefteri\Saved\SaveGames

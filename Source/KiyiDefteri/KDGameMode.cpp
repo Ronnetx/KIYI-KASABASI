@@ -1,4 +1,7 @@
 #include "KDGameMode.h"
+#include "NPC/KDPatrol.h"
+#include "Work/KDTrade.h"
+#include "Business/KDBizData.h"
 #include "KDCharacter.h"
 #include "KDRules.h"
 #include "KDGameState.h"
@@ -47,6 +50,8 @@ void AKDGameMode::BeginPlay()
 	GetWorld()->SpawnActor<AKDNpcDirector>();
 	// Depoda, kapidan girince sag taraf. Yazisi iceri bakar.
 	GetWorld()->SpawnActor<AKDDock>(FVector(13090, -1600, 2), FRotator(0, 180, 0));
+	KDTrade::Spawn(*GetWorld());
+	GetWorld()->SpawnActor<AKDPatrol>();
 	if (GetNetMode() == NM_ListenServer) { if (UKDSession* S = UKDSession::Get(this)) { S->Advertise(); } }
 }
 
@@ -291,7 +296,7 @@ void AKDGameMode::Tick(float DeltaSeconds)
 		if (!PS || !PS->GetPawn()) { continue; }
 		(PS->bSleeping ? Asleep : Awake)++;
 		// 16.00: gunduz vardiyasi kapanir, yapilan kadar odenir.
-		if (PS->Get().bOnShift && !PS->Get().bOvertime && C.Minute >= UKDRules::Get().ShiftCloses) { PS->EndShift(false); }
+		if (PS->Get().bOnShift && !PS->Get().bOvertime && C.Minute >= (PS->Get().JobId() == TEXT("depo") ? UKDRules::Get().ShiftCloses : FKDBizData::Get().Job(PS->Get().JobId()).CloseMinute)) { PS->EndShift(false); }
 	}
 	// Herkes yataktaysa sabaha gecilir. Tek kisinin uyumasi digerlerinin saatini degistirmez.
 	SleepWait = Asleep > 0 && Awake == 0 && GS->bSkipNight ? SleepWait + DeltaSeconds : 0.f;
@@ -347,7 +352,8 @@ void AKDGameMode::NewDay()
 void AKDGameMode::WriteBackup() const
 {
 	TArray<uint8> Bytes;
-	if (bSaving && UGameplayStatics::LoadDataFromSlot(Bytes, SaveSlot, 0)) { UGameplayStatics::SaveDataToSlot(Bytes, SaveSlot + TEXT("_yedek"), 0); }
+	// Bozuk dosya saglam yedegin ustune yazilmaz.
+	if (bSaving && UGameplayStatics::LoadDataFromSlot(Bytes, SaveSlot, 0) && UKDSave::IsWhole(Bytes)) { UGameplayStatics::SaveDataToSlot(Bytes, SaveSlot + TEXT("_yedek"), 0); }
 }
 
 void AKDGameMode::SaveGame()
@@ -372,24 +378,21 @@ void AKDGameMode::SaveGame()
 			S->Players.Add(R);
 		}
 	}
-	const bool bOk = UGameplayStatics::SaveGameToSlot(S, SaveSlot, 0);
+	const bool bOk = S->Write(SaveSlot);
 	UE_LOG(LogTemp, Display, TEXT("KAYIT %s: gun %d, %d oyuncu"), bOk ? TEXT("yazildi") : TEXT("YAZILAMADI"), S->Day, S->Players.Num());
 }
 
 bool AKDGameMode::LoadGame()
 {
-	// Unreal kayit dosyasi "GVAS" ile baslar. Yarim ya da bozuk dosyada dunku yedege donulur.
-	auto Read = [](const FString& Slot) -> UKDSave*
-	{
-		TArray<uint8> B;
-		if (!UGameplayStatics::LoadDataFromSlot(B, Slot, 0) || B.Num() < 64 || FMemory::Memcmp(B.GetData(), "GVAS", 4) != 0) { return nullptr; }
-		return Cast<UKDSave>(UGameplayStatics::LoadGameFromMemory(B));
-	};
-	UKDSave* S = Read(SaveSlot);
+	// Yarim ya da bozuk dosyada son saglam yedege donulur.
+	UKDSave* S = UKDSave::Read(SaveSlot);
 	if (!S && UGameplayStatics::DoesSaveGameExist(SaveSlot, 0))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("KAYIT okunamadi, yedek deneniyor: %s"), *SaveSlot);
-		S = Read(SaveSlot + TEXT("_yedek"));
+		S = UKDSave::Read(SaveSlot + TEXT("_yedek"));
+		// Bozuk dosya silinmez, incelenebilsin diye kenara konur.
+		TArray<uint8> Bad;
+		if (UGameplayStatics::LoadDataFromSlot(Bad, SaveSlot, 0)) { UGameplayStatics::SaveDataToSlot(Bad, SaveSlot + TEXT("_bozuk"), 0); }
 	}
 	if (!S) { return false; }
 	if (S->Version > UKDSave::Current)

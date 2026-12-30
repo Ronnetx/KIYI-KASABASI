@@ -7,6 +7,11 @@
 
 class AKDNpc;
 class AKDStation;
+class AKDStock;
+class AKDRepair;
+class AKDTrike;
+class AKDPatrol;
+struct FKDTrikeMove;
 enum class EKDBizCmd : uint8;
 enum class EKDTeamCmd : uint8;
 class UCameraComponent;
@@ -53,10 +58,17 @@ public:
 	void SetHeld(AKDCrate* C);
 	void PlaceOnShelf(AKDShelf& Shelf, int32 Slot);
 	void DropHeld();
+	/** Elindeki tabak veya parca kullanildi: yok olur. */
+	void ConsumeHeld();
 	FTransform HoldTransform() const;
 	/** Sunucu. nullptr uyandirir. */
 	void SetSleeping(AKDBed* InBed);
 	void SetWorking(bool bNew);
+	/** Her makinede: araca oturur ya da iner. Yalnizca AKDTrike cagirir. */
+	void SetRide(AKDTrike* T);
+	AKDTrike* GetRide() const { return Ride; }
+	void SendRide(AKDTrike* T, const FKDTrikeMove& M);
+	void SendCrash(AKDTrike* T) { ServerCrash(T); }
 
 	AActor* GetFocus() const { return Focus; }
 	FString GetFocusText() const { return FocusText; }
@@ -86,6 +98,12 @@ public:
 	UFUNCTION(Client, Reliable) void ClientOpenNaming();
 	UFUNCTION(Client, Reliable) void ClientOpenBook(bool bBusiness);
 	UFUNCTION(Client, Reliable) void ClientOpenStation(AKDStation* S);
+	UFUNCTION(Client, Reliable) void ClientOpenStock(AKDStock* S);
+	UFUNCTION(Client, Reliable) void ClientOpenRepair(AKDRepair* R);
+	UFUNCTION(Client, Reliable) void ClientOpenPatrol(AKDPatrol* G);
+	UFUNCTION(Server, Reliable) void ServerAnswer(AKDPatrol* G, uint8 Choice);
+	void SendAnswer(AKDPatrol* G, int32 Choice) { ServerAnswer(G, uint8(Choice)); }
+	void SendTake(AKDStock* S, FName Item) { ServerTake(S, Item); }
 
 	/** Test: sunucuda oyuncuyu tasir. Dagitim surumunde bostur. */
 	UFUNCTION(Server, Reliable) void ServerDevPlace(FVector Where, float Yaw);
@@ -123,6 +141,10 @@ protected:
 	UFUNCTION(Server, Reliable) void ServerTeam(EKDTeamCmd Cmd);
 	UFUNCTION(Server, Reliable) void ServerProduce(AKDStation* S, FName Product);
 	UFUNCTION(Server, Reliable) void ServerInstall();
+	UFUNCTION(Server, Unreliable) void ServerRide(AKDTrike* T, const FKDTrikeMove& M);
+	UFUNCTION(Server, Reliable) void ServerCrash(AKDTrike* T);
+	UFUNCTION(Server, Reliable) void ServerLeaveRide(const FKDTrikeMove& Last);
+	UFUNCTION(Server, Reliable) void ServerTake(AKDStock* S, FName Item);
 	void UpdateGhost();
 	UFUNCTION(Server, Reliable) void ServerDevFog(float Amount);
 	UFUNCTION(Server, Reliable) void ServerSetLook(FKDLook L);
@@ -150,6 +172,8 @@ protected:
 	UPROPERTY() TObjectPtr<UInputAction> MoveAction;
 	UPROPERTY() TObjectPtr<UInputAction> LookAction;
 	UPROPERTY() TArray<TObjectPtr<UInputAction>> Buttons;
+	UPROPERTY() TObjectPtr<AKDTrike> Ride;
+	float StepLeft = 0.f;
 	UPROPERTY() TObjectPtr<AActor> Focus;
 	/** Birakilan koli rafa varana kadar eller onu izler. */
 	UPROPERTY() TObjectPtr<AKDCrate> Following;

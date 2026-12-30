@@ -10,6 +10,8 @@ struct FKDJobRank
 	GENERATED_BODY()
 	UPROPERTY() FString Name;
 	UPROPERTY() int32 Pay = 0;
+	/** Bu rutbe icin gereken temiz gorev. */
+	UPROPERTY() int32 Clean = 0;
 };
 
 USTRUCT()
@@ -32,10 +34,69 @@ struct FKDJobDef
 	UPROPERTY() int32 Suspicion = 0;
 	UPROPERTY() int32 RepLoss = 0;
 	UPROPERTY() TArray<FKDJobRank> Ranks;
+	/** Isi veren NPC, sayilan sey, ekrandaki kisa tarif. */
+	UPROPERTY() FName Boss;
+	UPROPERTY() FString Unit;
+	UPROPERTY() FString Hint;
+	UPROPERTY() FString Opens;
+	UPROPERTY() FString Late;
+	UPROPERTY() FString Closes;
+	UPROPERTY() bool Sunday = false;
+	/** Zamaninda giden tabak basina bahsis. */
+	UPROPERTY() int32 Tip = 0;
+	float OpenMinute = 420.f, LateMinute = 495.f, CloseMinute = 960.f;
 
 	/** RankPay: rutbe ucreti ve zam. Yarim iste temel oranla, gorev basi ise yapilan kadar odenir. */
 	int32 Wage(int32 RankPay, int32 Done, int32 Target) const;
 	int32 BonusFor(int32 Done, int32 Target, int32 Quality, int32 Band) const;
+};
+
+/** Tamirhane arizasi: belirtiden parcayi bulmak oyuncunun isidir. */
+USTRUCT()
+struct FKDTrikeDef
+{
+	GENERATED_BODY()
+	UPROPERTY() int32 Price = 400;
+	/** Guveni FriendTrust ve ustu olana. */
+	UPROPERTY() int32 FriendPrice = 340;
+	UPROPERTY() int32 FriendTrust = 80;
+	UPROPERTY() int32 Fuel = 5;
+	UPROPERTY() int32 Care = 40;
+	UPROPERTY() int32 CareDays = 14;
+};
+
+/** Gece devriyesi: suphe, ceza ve kaybolan malin borcu. */
+USTRUCT()
+struct FKDPatrolDef
+{
+	GENERATED_BODY()
+	UPROPERTY() int32 AskAt = 25;
+	UPROPERTY() int32 Seen = 10;
+	UPROPERTY() int32 Lie = 15;
+	UPROPERTY() int32 Caught = 30;
+	UPROPERTY() int32 Fine = 150;
+	UPROPERTY() int32 Debt = 220;
+	UPROPERTY() int32 DebtDays = 3;
+};
+
+USTRUCT()
+struct FKDFaultDef
+{
+	GENERATED_BODY()
+	UPROPERTY() FName Id;
+	UPROPERTY() FString Part;
+	UPROPERTY() TArray<FString> Symptoms;
+	UPROPERTY() float Seconds = 8.f;
+};
+
+USTRUCT()
+struct FKDDishDef
+{
+	GENERATED_BODY()
+	UPROPERTY() FName Id;
+	UPROPERTY() FString Name;
+	UPROPERTY() FString Ask;
+	UPROPERTY() FString Material;
 };
 
 USTRUCT()
@@ -167,7 +228,11 @@ struct FKDBizTable
 	UPROPERTY() FString WorkerUntil = TEXT("21.00");
 	UPROPERTY() int32 SuspicionLimit = 50;
 	UPROPERTY() int32 SuspicionDaily = 15;
+	UPROPERTY() FKDTrikeDef Trike;
+	UPROPERTY() FKDPatrolDef Patrol;
 	UPROPERTY() TArray<FKDJobDef> Jobs;
+	UPROPERTY() TArray<FKDFaultDef> Faults;
+	UPROPERTY() TArray<FKDDishDef> Dishes;
 	UPROPERTY() TArray<FKDMaterialDef> Materials;
 	UPROPERTY() TArray<FKDProductDef> Products;
 	UPROPERTY() TArray<FKDEquipDef> Equipment;
@@ -187,6 +252,8 @@ struct FKDBizData : FKDBizTable
 	const FKDProductDef* Product(FName Id) const { return Products.FindByPredicate([Id](const FKDProductDef& D) { return D.Id == Id; }); }
 	const FKDEquipDef* Equip(FName Id) const { return Equipment.FindByPredicate([Id](const FKDEquipDef& D) { return D.Id == Id; }); }
 	const FKDBizOrderDef* Order(FName Id) const { return Orders.FindByPredicate([Id](const FKDBizOrderDef& D) { return D.Id == Id; }); }
+	const FKDFaultDef* Fault(FName Id) const { return Faults.FindByPredicate([Id](const FKDFaultDef& D) { return D.Id == Id; }); }
+	const FKDDishDef* Dish(FName Id) const { return Dishes.FindByPredicate([Id](const FKDDishDef& D) { return D.Id == Id; }); }
 	const FKDLevelDef& Level(int32 L) const { return Levels[FMath::Clamp(L - 1, 0, Levels.Num() - 1)]; }
 	/** Malzeme, paket veya ekipman kolisinin adi. */
 	FString ItemName(FName Id) const;

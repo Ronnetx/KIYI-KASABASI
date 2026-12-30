@@ -2,8 +2,9 @@
 #   -Grup Tek      rota, girdi, birim, oynanis ve ardindan kayit testi (penceresiz)
 #   -Grup Coop     1 sunucu + 3 oyuncu, sonra kopan oyuncunun donusu (penceresiz, gercek zamanli, ~5,5 dk)
 #   -Grup Oturum   ana menuden kurma, listeden katilma, ayrilma, donme, kopma, ev sahibinin ayrilmasi
+#   -Grup Ag       gecikmeli ve kayipli agda iki oyuncu (penceresiz, ~1 dk)
 #   -Grup Goruntu  ayni oynanisi cizerek oynar, Saved/Shots icine goruntu alir
-param([ValidateSet('Hepsi','Tek','Coop','Oturum','Goruntu')][string]$Grup = 'Hepsi', [switch]$DerlemeYok, [string]$Engine = "$env:USERPROFILE\Epic Games\UE_5.8\Engine")
+param([ValidateSet('Hepsi','Tek','Coop','Oturum','Ag','Goruntu')][string]$Grup = 'Hepsi', [switch]$DerlemeYok, [string]$Engine = "$env:USERPROFILE\Epic Games\UE_5.8\Engine")
 $root = Split-Path $PSScriptRoot; $p = "$root\KiyiDefteri.uproject"; $log = "$root\Saved\Logs"; $map = '/Game/Maps/EskiRihtim'
 $script:bad = 0
 if (-not $DerlemeYok) {
@@ -34,9 +35,14 @@ if ($Grup -in 'Hepsi', 'Tek') {
     Copy-Item "$root\Tools\veri\KiyiEski_surum2.sav" "$root\Saved\SaveGames\KiyiEski.sav" -Force
     $o = Start-Test EskiKayit (@($map) + $common + $fixed + '-LoadTest' + '-Ad=Bot0' + '-Kayit=KiyiEski')
     $hv = Start-Test Hava (@($map) + $common + $fixed + '-AtmosTest' + '-Ad=Bot0' + '-Kayit=KiyiHava' + '-YeniOyun')
+    $w = Start-Test Meslek (@($map) + $common + $fixed + '-WorkTest' + '-Ad=Bot0' + '-KayitYok')
+    $sr = Start-Test Surus (@($map) + $common + $fixed + '-RideTest' + '-Ad=Bot0' + '-KayitYok')
+    $dv = Start-Test Devriye (@($map) + $common + $fixed + '-PatrolTest' + '-Ad=Bot0' + '-KayitYok')
+    $sg = Start-Test Saglam (@($map) + $common + $fixed + '-SafeTest' + '-Ad=Bot0' + '-KayitYok')
+    $sk = Start-Test SaglamKayit (@($map) + $common + $fixed + '-SafeSave' + '-Ad=Bot0' + '-Kayit=KiyiSaglam' + '-YeniOyun')
     Wait-Test Oyna $d
     $e = Start-Test Kayit (@($map) + $common + $fixed + '-LoadTest' + '-Ad=Bot0' + '-Kayit=KiyiTest')
-    Wait-Test Rota $a; Wait-Test Girdi $b; Wait-Test Birim $c; Wait-Test Kayit $e; Wait-Test Npc $n 420; Wait-Test NpcGun $g1 420; Wait-Test EskiKayit $o; Wait-Test Isletme $i 420; Wait-Test Hava $hv 420
+    Wait-Test Rota $a; Wait-Test Girdi $b; Wait-Test Birim $c; Wait-Test Kayit $e; Wait-Test Npc $n 420; Wait-Test NpcGun $g1 420; Wait-Test EskiKayit $o; Wait-Test Isletme $i 420; Wait-Test Hava $hv 420; Wait-Test Meslek $w 420; Wait-Test Surus $sr 420; Wait-Test Saglam $sg 420; Wait-Test SaglamKayit $sk 420; Wait-Test Devriye $dv 420
     Wait-Test IsletmeKayit (Start-Test IsletmeKayit (@($map) + $common + $fixed + '-BizLoad' + '-Ad=Bot0' + '-Kayit=KiyiIsletme'))
 }
 if ($Grup -in 'Hepsi', 'Coop') {
@@ -52,6 +58,14 @@ if ($Grup -in 'Hepsi', 'Coop') {
     Wait-Test Coop0 $h 120
     if (-not $r.HasExited) { $r.Kill() }
 }
+if ($Grup -in 'Hepsi', 'Ag') {
+    # Kotu internet: her yonde 120 ms (+-30) gecikme, %3 kayip. Konuk surer, iner, tamirhanede calisir, sunucu 4 sn donar.
+    $net = $common + '-nullrhi' + '-PktLag=120' + '-PktLagVariance=30' + '-PktLoss=3' + '"-ExecCmds=t.MaxFPS 60"'
+    $h = Start-Test AgKuran (@("$map`?listen") + $net + '-RideHost' + '-Ad=Bot0' + '-KayitYok' + '-MULTIHOME=127.0.0.1')
+    $t = 0; while ($t -lt 60 -and -not (Get-NetUDPEndpoint -LocalPort 7777 -ErrorAction SilentlyContinue)) { Start-Sleep 1; $t++ }
+    $k = Start-Test AgKonuk (@('127.0.0.1?Ad=Bot1') + $net + '-RideGuest' + '-Ad=Bot1')
+    Wait-Test AgKonuk $k; Wait-Test AgKuran $h
+}
 if ($Grup -in 'Hepsi', 'Oturum') {
     $lan = $common + '-nullrhi' + '-MULTIHOME=127.0.0.1'
     $h = Start-Test OturumKuran ($lan + '-OturumTest=Kuran' + '-Ad=Kuran' + '-Kim=KURANTEST' + '-Kayit=KiyiOturum')
@@ -64,8 +78,10 @@ if ($Grup -in 'Hepsi', 'Goruntu') {
     $s = Start-Test Goruntu (@($map) + $common + '-PlayTest' + '-Ad=Bot0' + '-Kayit=KiyiGoruntu' + '-YeniOyun' + '-RenderOffscreen' + '-ResX=1920' + '-ResY=1080' + '-windowed' + '-ForceRes')
     $z = Start-Test GoruntuIsletme (@($map) + $common + '-BizTest' + '-Ad=Bot0' + '-Kayit=KiyiGoruntuIs' + '-YeniOyun' + '-RenderOffscreen' + '-ResX=1600' + '-ResY=900' + '-windowed' + '-ForceRes')
     $m = Start-Test GoruntuOturum ($common + '-OturumTest=Resim' + '-Ad=Oyuncu' + '-Kim=RESIMTEST' + '-Kayit=KiyiResim' + '-MULTIHOME=127.0.0.1' + '-RenderOffscreen' + '-ResX=1600' + '-ResY=900' + '-windowed' + '-ForceRes')
+    $w = Start-Test GoruntuMeslek (@($map) + $common + '-WorkTest' + '-Ad=Bot0' + '-KayitYok' + '-RenderOffscreen' + '-ResX=1600' + '-ResY=900' + '-windowed' + '-ForceRes')
+    $rs = Start-Test GoruntuSurus (@($map) + $common + '-RideTest' + '-Ad=Bot0' + '-KayitYok' + '-RenderOffscreen' + '-ResX=1600' + '-ResY=900' + '-windowed' + '-ForceRes')
     Wait-Test GoruntuOturum $m
-    Wait-Test Goruntu $s 420; Wait-Test GoruntuIsletme $z 420
+    Wait-Test Goruntu $s 420; Wait-Test GoruntuIsletme $z 420; Wait-Test GoruntuMeslek $w 420; Wait-Test GoruntuSurus $rs 420
 }
 if ($script:bad) { "$($script:bad) test basarisiz"; exit 1 }
 'Hepsi gecti'

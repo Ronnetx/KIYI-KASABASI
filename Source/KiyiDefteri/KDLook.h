@@ -7,7 +7,7 @@ class USkeletalMeshComponent;
 class UStaticMeshComponent;
 
 UENUM()
-enum class EKDOutfit : uint8 { Kendi, DepoYelegi, Tulum, Onluk };
+enum class EKDOutfit : uint8 { Kendi, DepoYelegi, Tulum, Onluk, Devriye };
 
 /** Agdan giden gorunus: toplam 11 bayt. Renk, sapka ve canta oyuncu numarasindan gelir. */
 USTRUCT()

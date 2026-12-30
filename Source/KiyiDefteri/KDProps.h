@@ -91,6 +91,8 @@ public:
 	void PutOn(AKDShelf& InShelf, int32 InSlot);
 	void DropAt(const FVector& Where, float Yaw);
 	void ResetHome();
+	/** Hareketli kasadaki koli, kasayla ayni karede yer degistirir. */
+	void Snap() { if (Blend >= 1.f) { SetActorTransform(Goal()); } }
 	/** Oyuncu veya NPC. */
 	ACharacter* GetCarrier() const { return Carrier; }
 	void TakeBy(ACharacter& Who);
@@ -180,6 +182,7 @@ protected:
 	UPROPERTY(Replicated) bool bOpen = false;
 	UPROPERTY(Replicated) float Side = 1.f;
 	float Swing = 0.f, CloseIn = -1.f;
+	bool bHeard = false;
 	UPROPERTY(VisibleAnywhere, Category = "Kiyi") TObjectPtr<UStaticMeshComponent> Leaf;
 };
 

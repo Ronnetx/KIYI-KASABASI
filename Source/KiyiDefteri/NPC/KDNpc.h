@@ -103,6 +103,7 @@ protected:
 	FVector ReactAt = FVector::ZeroVector;
 	FString ReactLine, WeatherLine;
 	float WeatherIn = -1.f;
+	float StepLeft = 0.f;
 	float ReactIn = -1.f, ReactLeft = 0.f, ChatLeft = 0.f, RestLeft = 0.f, ThinkIn = 0.f, ThinkGap = 0.f, GiveUpLeft = 0.f, LiftLeft = 0.f;
 	FName GoalPlace, GoalWhy;
 	EKDAct GoalAct = EKDAct::Bekle;

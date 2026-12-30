@@ -87,7 +87,7 @@ void AKDSessionTester::Build()
 		Add(TEXT("ev sahibi ayrilir"), [this]() { if (Hud()->IsPanelOpen()) { Hud()->ClosePanel(); } Hud()->ToggleMenu(); Pick(TEXT("Ana menüye dön")); }, [this]() { return InMenu() && Has(TEXT("Kayıt yükle")); }, 30.f);
 		Add(TEXT("kayit listede"), [this]() { Pick(TEXT("Kayıt yükle")); }, [this]() { return Has(TEXT("Kayıt 1: 2. gün")) && Has(TEXT("Konuk")); });
 		Add(TEXT("kayittan tek basina acilir"), [this]() { Pick(TEXT("Kayıt 1")); Pick(TEXT("Tek başına aç")); }, [this]() { return InGame() && GetNetMode() == NM_Standalone && !State()->bLobby && State()->GetClock().Day == 2 && State()->Team->DoneDay == 1; }, 60.f);
-		Add(TEXT("konugun kaydi dunyada duruyor"), None, [this]() { const UKDSave* S = Cast<UKDSave>(UGameplayStatics::LoadGameFromSlot(AKDMenuHUD::SlotName(0), 0)); const FKDRecord* R = S ? S->Players.FindByPredicate([](const FKDRecord& X) { return X.Name == TEXT("Konuk"); }) : nullptr; return R && R->Money == 123 && R->Id == TEXT("KONUKTEST"); });
+		Add(TEXT("konugun kaydi dunyada duruyor"), None, [this]() { const UKDSave* S = UKDSave::Read(AKDMenuHUD::SlotName(0)); const FKDRecord* R = S ? S->Players.FindByPredicate([](const FKDRecord& X) { return X.Name == TEXT("Konuk"); }) : nullptr; return R && R->Money == 123 && R->Id == TEXT("KONUKTEST"); });
 		Add(TEXT("suren oyun arkadaslara acilir"), [this]() { Hud()->OpenPlayers(); Pick(TEXT("arkadaşlara aç")); }, [this]() { return GetNetMode() == NM_ListenServer && Has(TEXT("Geri")); });
 	}
 	else if (Role == TEXT("Konuk"))

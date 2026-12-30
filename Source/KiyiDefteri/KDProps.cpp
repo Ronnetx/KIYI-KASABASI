@@ -1,4 +1,6 @@
 #include "KDProps.h"
+#include "KDSound.h"
+#include "Work/KDTrike.h"
 #include "KDCharacter.h"
 #include "KDGameMode.h"
 #include "NPC/KDNpc.h"
@@ -112,6 +114,7 @@ FString AKDShelf::Prompt(const AKDCharacter& Who, bool& bOk) const
 {
 	const AKDCrate* C = Who.GetHeld();
 	if (!C) { bOk = false; return FString(); }
+	if (C->Letter == 7) { bOk = false; return TEXT("Bu rafa konmaz"); }
 	if (C->Letter == 5) { bOk = false; return TEXT("Bu paket rafa değil, sahibine gidecek"); }
 	if (C->IsEquipment()) { bOk = false; return FString(); }
 	bOk = FreeSlot() != INDEX_NONE;
@@ -122,12 +125,12 @@ void AKDShelf::Use(AKDCharacter& Who)
 {
 	AKDCrate* C = Who.GetHeld();
 	AKDPlayerState* PS = Who.GetPlayerState<AKDPlayerState>();
-	if (!C || !PS || C->IsEquipment()) { return; }
+	if (!C || !PS || C->IsEquipment() || C->Letter == 7) { return; }
 	if (C->Letter != Letter && (C->Letter > 3 || Letter > 3)) { Who.ClientTell(TEXT("Bu koli bu depoya ait değil.")); return; }
 	if (C->Letter != Letter)
 	{
 		const uint8 Bit = uint8(1 << Letter);
-		const bool bFirst = PS->Get().bOnShift && !(C->ErrorMask & Bit);
+		const bool bFirst = PS->Get().bOnShift && PS->Get().JobId() == TEXT("depo") && !(C->ErrorMask & Bit);
 		if (bFirst) { C->ErrorMask |= Bit; PS->AddShiftError(); }
 		Who.ClientTell(FString::Printf(TEXT("Yanlış raf: etikette %s yazıyor, bu raf %s.%s"), C->LetterText(), LetterOf(Letter), bFirst ? TEXT(" Hata yazıldı.") : TEXT("")));
 		return;
@@ -227,6 +230,7 @@ void AKDCrate::OnRep_Moved()
 	BlendTime = PS ? PS->Get().LiftSeconds(PS->GetEnergy()) : 0.45f;
 	// Tasinan koli kimseyi itmez ve gorus testini engellemez.
 	SetActorEnableCollision(Carrier == nullptr);
+	if (HasActorBegunPlay()) { KDSoundAt(this, Letter == 7 ? TEXT("S_Tabak") : Carrier ? TEXT("S_KoliAl") : TEXT("S_KoliKoy"), GetActorLocation()); }
 }
 
 void AKDCrate::Tick(float DeltaSeconds)
@@ -259,11 +263,12 @@ FString AKDCrate::Prompt(const AKDCharacter& Who, bool& bOk) const
 		bOk = true;
 		return FString::Printf(TEXT("Sevk kolisi %s: raftan al, yükleme alanına götür"), LetterText());
 	}
-	if (Shelf && Letter != 4) { return FString(); }
+	const bool bCargo = Shelf && Shelf->IsA<AKDCargo>();
+	if (Shelf && Letter != 4 && !bCargo) { return FString(); }
 	if (Carrier) { return FString::Printf(TEXT("Koliyi %s taşıyor"), Carrier->GetPlayerState() ? *Carrier->GetPlayerState()->GetPlayerName() : TEXT("başkası")); }
 	bOk = true;
 	if (const FKDOrderDef* O = FKDNpcData::Get().Order(Order)) { return FString::Printf(TEXT("%s: kaldır (teslim: %s)"), *O->Name, *FKDNpcData::Get().Npc(O->To)->Name); }
-	if (Letter == 4) { return ItemText() + (bPacked ? TEXT(": teslimat için al") : IsEquipment() ? TEXT(": al, boş yere bakıp E ile kur") : Shelf ? TEXT(": raftan al") : TEXT(": kaldır, rafa taşı")); }
+	if (Letter == 4) { return ItemText() + (bPacked ? TEXT(": teslimat için al") : IsEquipment() ? TEXT(": al, boş yere bakıp E ile kur") : bCargo ? TEXT(": kasadan al") : Shelf ? TEXT(": raftan al") : TEXT(": kaldır, rafa taşı")); }
 	return FString::Printf(TEXT("Koli, etiket %s: kaldır"), LetterText());
 }
 
@@ -369,6 +374,7 @@ void AKDDoor::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	if (CloseIn > 0.f && (CloseIn -= DeltaSeconds) <= 0.f) { bOpen = false; ForceNetUpdate(); }
 	const float To = bOpen ? 1.f : 0.f;
+	if (bHeard != bOpen) { bHeard = bOpen; KDSoundAt(this, bShutter ? TEXT("S_Kepenk") : TEXT("S_Kapi"), FocusPoint()); }
 	if (Swing == To) { return; }
 	Swing = FMath::FInterpConstantTo(Swing, To, DeltaSeconds, bShutter ? 0.8f : 2.2f);
 	const float A = FMath::InterpEaseInOut(0.f, 1.f, Swing, 2.f);

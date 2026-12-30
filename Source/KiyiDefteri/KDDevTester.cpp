@@ -41,13 +41,13 @@ AKDDevTester::AKDDevTester()
 	PrimaryActorTick.bCanEverTick = true;
 	bShots = FParse::Param(FCommandLine::Get(), TEXT("Shots"));
 	bInput = FParse::Param(FCommandLine::Get(), TEXT("InputTest"));
-	for (const TCHAR* M : { TEXT("PlayTest"), TEXT("LoadTest"), TEXT("CoopTest"), TEXT("LookTest"), TEXT("NpcTest"), TEXT("NpcDay"), TEXT("BizTest"), TEXT("BizLoad"), TEXT("AtmosTest"), TEXT("AtmosShot"), TEXT("AtmosPerf") }) { if (FParse::Param(FCommandLine::Get(), M)) { Mode = M; } }
+	for (const TCHAR* M : { TEXT("PlayTest"), TEXT("LoadTest"), TEXT("CoopTest"), TEXT("LookTest"), TEXT("NpcTest"), TEXT("NpcDay"), TEXT("BizTest"), TEXT("BizLoad"), TEXT("AtmosTest"), TEXT("AtmosShot"), TEXT("AtmosPerf"), TEXT("WorkTest"), TEXT("RideTest"), TEXT("RideHost"), TEXT("RideGuest"), TEXT("SafeTest"), TEXT("SafeSave"), TEXT("PatrolTest") }) { if (FParse::Param(FCommandLine::Get(), M)) { Mode = M; } }
 	FParse::Value(FCommandLine::Get(), TEXT("Bot="), Who);
 }
 
 bool AKDDevTester::IsWanted()
 {
-	for (const TCHAR* M : { TEXT("RouteTest"), TEXT("InputTest"), TEXT("Shots"), TEXT("PlayTest"), TEXT("LoadTest"), TEXT("CoopTest"), TEXT("LookTest"), TEXT("NpcTest"), TEXT("NpcDay"), TEXT("BizTest"), TEXT("BizLoad"), TEXT("AtmosTest"), TEXT("AtmosShot"), TEXT("AtmosPerf") }) { if (FParse::Param(FCommandLine::Get(), M)) { return true; } }
+	for (const TCHAR* M : { TEXT("RouteTest"), TEXT("InputTest"), TEXT("Shots"), TEXT("PlayTest"), TEXT("LoadTest"), TEXT("CoopTest"), TEXT("LookTest"), TEXT("NpcTest"), TEXT("NpcDay"), TEXT("BizTest"), TEXT("BizLoad"), TEXT("AtmosTest"), TEXT("AtmosShot"), TEXT("AtmosPerf"), TEXT("WorkTest"), TEXT("RideTest"), TEXT("RideHost"), TEXT("RideGuest"), TEXT("SafeTest"), TEXT("SafeSave"), TEXT("PatrolTest") }) { if (FParse::Param(FCommandLine::Get(), M)) { return true; } }
 	return false;
 }
 
@@ -276,7 +276,7 @@ void AKDDevTester::TickSteps(AKDCharacter& Pawn, float DeltaSeconds)
 	{
 		Wait += DeltaSeconds;
 		if (Wait < 1.5) { return; }
-		if (Mode == TEXT("PlayTest")) { BuildPlay(Pawn); } else if (Mode == TEXT("LoadTest")) { BuildLoad(Pawn); } else if (Mode == TEXT("LookTest")) { BuildLook(); } else if (Mode.StartsWith(TEXT("Biz"))) { BuildBiz(Pawn); } else if (Mode.StartsWith(TEXT("Atmos"))) { BuildAtmos(Pawn); } else if (Mode.StartsWith(TEXT("Npc"))) { BuildNpc(Pawn); } else { BuildCoop(Pawn); }
+		if (Mode == TEXT("PlayTest")) { BuildPlay(Pawn); } else if (Mode == TEXT("LoadTest")) { BuildLoad(Pawn); } else if (Mode == TEXT("LookTest")) { BuildLook(); } else if (Mode.StartsWith(TEXT("Biz"))) { BuildBiz(Pawn); } else if (Mode.StartsWith(TEXT("Atmos"))) { BuildAtmos(Pawn); } else if (Mode == TEXT("PatrolTest")) { BuildPatrol(Pawn); } else if (Mode.StartsWith(TEXT("Safe"))) { BuildSafe(Pawn); } else if (Mode.StartsWith(TEXT("Ride"))) { BuildRide(Pawn); } else if (Mode == TEXT("WorkTest")) { BuildWork(Pawn); } else if (Mode.StartsWith(TEXT("Npc"))) { BuildNpc(Pawn); } else { BuildCoop(Pawn); }
 	}
 	if (Index >= Steps.Num())
 	{

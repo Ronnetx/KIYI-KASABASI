@@ -1,4 +1,8 @@
 #include "KDHUD.h"
+#include "Work/KDTrade.h"
+#include "KDSound.h"
+#include "Work/KDTrike.h"
+#include "NPC/KDPatrol.h"
 #include "Atmosphere/KDSettings.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
@@ -141,9 +145,10 @@ FString AKDHUD::TaskText() const
 		for (const APlayerState* P : GS->PlayerArray) { if (const AKDPlayerState* O = Cast<AKDPlayerState>(P)) { ++All; Asleep += O->bSleeping; } }
 		T = Asleep < All ? FString::Printf(TEXT("Uyuyorsun. Yatan: %d/%d\nE: kalk"), Asleep, All) : GS->bSkipNight ? FString(TEXT("Sabah oluyor...\nE: kalk")) : FString(TEXT("Uyuyorsunuz. Geceyi atlama kapalı, sabah 05.00'te olur\nE: kalk"));
 	}
+	else if (D.bOnShift && D.JobId() != TEXT("depo")) { T = KDTrade::TaskText(*GetWorld(), *PS); }
 	else if (D.bOnShift) { T = FString::Printf(TEXT("%s: koliyi aynı harfli rafa koy\n%d / %d koli   ·   hata %d"), D.bOvertime ? TEXT("Mesai") : TEXT("Depo vardiyası"), D.ShiftDone, D.ShiftTarget, D.ShiftErrors); }
-	else if ((K.Day - 1) % 7 == 6 && K.Minute < UKDRules::Get().ShiftCloses) { T = TEXT("Pazar: depo kapalı, gün senin"); }
-	else if (D.ShiftDay != K.Day && D.FiredDay == 0 && K.Minute < UKDRules::Get().ShiftCloses) { T = TEXT("Depoya git ve Murat'la konuş\nVardiya 08.00'de başlar, 08.15'ten sonrası geç sayılır"); }
+	else if ((K.Day - 1) % 7 == 6 && K.Minute < UKDRules::Get().ShiftCloses) { T = TEXT("Pazar: depo kapalı, gün senin.\nLokantada Selin garson arıyor olabilir"); }
+	else if (D.ShiftDay != K.Day && D.FiredDay == 0 && K.Minute < UKDRules::Get().ShiftCloses) { T = TEXT("Depoya git ve Murat'la konuş\nVardiya 08.00'de başlar, 08.15'ten sonrası geç sayılır.\nTamirhanede Cem, lokantada Selin de işçi alır"); }
 	else if (K.Minute < UKDRules::Get().BedOpens) { T = GS->bLeased ? NextStep() : TEXT("Akşam senin. Depo 7'nin depozitosuna para yatırabilirsin"); }
 	else { T = TEXT("Odana dön ve uyu. 01.00'den sonra yatan yorgun uyanır"); }
 	if (GS->Team->bActive) { T += TEXT("\n\n") + GS->Team->TaskText(); }
@@ -162,7 +167,7 @@ FString AKDHUD::TaskText() const
 	if (bPockets)
 	{
 		T += FString::Printf(TEXT("\n\nElinde: %s\nPerformans %d / 100\nDepo 7'ye koyduğun %d lira"),
-			C->GetHeld() ? *(C->GetHeld()->Letter == 4 ? C->GetHeld()->ItemText() : FString::Printf(TEXT("koli, etiket %s"), C->GetHeld()->LetterText())) : TEXT("boş"), D.Perf, D.DepositShare);
+			C->GetHeld() ? *(C->GetHeld()->IsA<AKDTray>() ? Cast<AKDTray>(C->GetHeld())->NameText() : C->GetHeld()->Letter == 4 ? C->GetHeld()->ItemText() : FString::Printf(TEXT("koli, etiket %s"), C->GetHeld()->LetterText())) : TEXT("boş"), D.Perf, D.DepositShare);
 		for (int32 i = D.Log.Num() - 1; i >= FMath::Max(0, D.Log.Num() - 4); --i) { T += FString::Printf(TEXT("\n%d. gün %+d: %s"), D.Log[i].Day, D.Log[i].Amount, *D.Log[i].Note); }
 		if (D.Suspicion > 0) { T += FString::Printf(TEXT("\nHakkındaki şüphe %d / 100"), D.Suspicion); }
 		T += PeopleText();
@@ -175,6 +180,7 @@ FString AKDHUD::PromptText() const
 	const AKDCharacter* C = Me();
 	if (!C || Panel) { return FString(); }
 	if (C->IsPlacing()) { return C->IsFocusOk() ? TEXT("E   ") + C->GetFocusText() : C->GetFocusText(); }
+	if (C->GetRide()) { return C->GetFocusText(); }
 	if (!C->GetFocus()) { return FString(); }
 	// Bitkin oyuncu koli etiketini gec secer (01, bolum 4).
 	if (LabelDelay > 0.f && C->GetFocus()->IsA<AKDCrate>()) { return TEXT("Koli, etiket ..."); }
@@ -236,6 +242,7 @@ void AKDHUD::ShowPanel(TSharedRef<SWidget> Content, TArray<FRow> NewRows, TFunct
 	TalkNpc = nullptr;
 	BizTab = -1;
 	OpenAt = nullptr;
+	RepairAt.Reset();
 	bPlayersOpen = false;
 	Panel = Content;
 	if (Viewport) { Viewport->AddViewportWidgetForPlayer(LP, Panel.ToSharedRef(), 10); }
@@ -254,7 +261,8 @@ void AKDHUD::ClosePanel()
 	if (!Panel) { return; }
 	UGameViewportClient* Viewport = GetWorld()->GetGameViewport();
 	if (Viewport) { Viewport->RemoveViewportWidgetForPlayer(PlayerOwner ? PlayerOwner->GetLocalPlayer() : nullptr, Panel.ToSharedRef()); }
-	Panel.Reset(); NameBox.Reset(); Rows.Reset(); TalkNpc = nullptr; BizTab = -1; OpenAt = nullptr; bPlayersOpen = false;
+	Panel.Reset(); NameBox.Reset(); Rows.Reset(); TalkNpc = nullptr; BizTab = -1; OpenAt = nullptr;
+	RepairAt.Reset(); bPlayersOpen = false;
 	if (PlayerOwner) { PlayerOwner->SetInputMode(FInputModeGameOnly()); PlayerOwner->SetShowMouseCursor(false); }
 	TFunction<void()> Fn = MoveTemp(Closing);
 	Closing = nullptr;
@@ -431,13 +439,75 @@ void AKDHUD::OpenStation(AKDStation* S)
 	LiveKey = S->Product.IsNone() ? 0 : 1;
 }
 
+void AKDHUD::OpenStock(AKDStock* S)
+{
+	if (!S || !Me()) { return; }
+	TWeakObjectPtr<AKDHUD> W(this);
+	TWeakObjectPtr<AKDStock> At(S);
+	TArray<FRow> R;
+	auto Row = [&R, W, At](const FString& Name, FName Id)
+	{
+		R.Add({ [Name]() { return Name; }, [W, At, Id]() { if (W.IsValid()) { AKDCharacter* C = W->Me(); W->ClosePanel(); if (C && At.IsValid()) { C->SendTake(At.Get(), Id); } } } });
+	};
+	const bool bFood = S->Job == KDTrade::Diner;
+	if (bFood) { for (const FKDDishDef& D : FKDBizData::Get().Dishes) { Row(D.Name, D.Id); } } else { for (const FKDFaultDef& F : FKDBizData::Get().Faults) { Row(F.Part, F.Id); } }
+	R.Add({ []() { return FString(TEXT("Vazgeç")); }, [W]() { if (W.IsValid()) { W->ClosePanel(); } } });
+	OpenPanel(bFood ? TEXT("Mutfak") : TEXT("Parça dolabı"), [W]()
+	{
+		const AKDPlayerState* PS = W.IsValid() && W->Me() ? W->Me()->GetPlayerState<AKDPlayerState>() : nullptr;
+		return PS && PS->Get().bOnShift ? KDTrade::TaskText(*W->GetWorld(), *PS) : FString();
+	}, MoveTemp(R), nullptr);
+}
+
+void AKDHUD::OpenPatrol(AKDPatrol* G)
+{
+	if (!G || !Me()) { return; }
+	TWeakObjectPtr<AKDHUD> W(this);
+	TWeakObjectPtr<AKDPatrol> At(G);
+	auto Say = [W, At](int32 N) { return [W, At, N]() { if (W.IsValid() && W->Me() && At.IsValid()) { W->Me()->SendAnswer(At.Get(), N); W->ClosePanel(); } }; };
+	TArray<FRow> R;
+	R.Add({ []() { return FString(TEXT("\"Selin'in balığı bu.\"")); }, Say(0) });
+	R.Add({ []() { return FString(TEXT("Sandığı teslim et")); }, Say(1) });
+	R.Add({ []() { return FString(TEXT("Kaç")); }, Say(2) });
+	OpenPanel(TEXT("Devriye"), []() { return FString(TEXT("Dur bakalım. O sandıkta ne var?")); }, MoveTemp(R), nullptr);
+}
+
+void AKDHUD::OpenRepair(AKDRepair* X)
+{
+	if (!X || !Me()) { return; }
+	TWeakObjectPtr<AKDHUD> W(this);
+	TWeakObjectPtr<AKDRepair> At(X);
+	TArray<FRow> R;
+	R.Add({ []() { return FString(TEXT("Ara ver")); }, [W]() { if (W.IsValid()) { W->ClosePanel(); } } });
+	OpenPanel(TEXT("Parça takılıyor"), [At]()
+	{
+		const FKDFaultDef* F = At.IsValid() ? FKDBizData::Get().Fault(At->Fault) : nullptr;
+		if (!F) { return FString(); }
+		const int32 Full = FMath::Clamp(FMath::RoundToInt(At->Progress * 20.f), 0, 20);
+		return FString::Printf(TEXT("%s  %%%d\n"), *F->Part, FMath::FloorToInt(At->Progress * 100.f)) + FString::ChrN(Full, TEXT('|')) + FString::ChrN(20 - Full, TEXT('.'));
+	}, MoveTemp(R), [W]() { if (W.IsValid() && W->Me()) { W->Me()->SendStopWork(); } });
+	RepairAt = X;
+	LiveKey = 0;
+}
+
 void AKDHUD::TickLive()
 {
+	if (const AKDPlayerState* PS = Me() ? Me()->GetPlayerState<AKDPlayerState>() : nullptr)
+	{
+		if (LastMoney >= 0 && PS->Get().Money > LastMoney) { if (USoundBase* S = KDSound(TEXT("S_Para"))) { UGameplayStatics::PlaySound2D(this, S, 0.5f); } }
+		LastMoney = PS->Get().Money;
+	}
 	const AKDGameState* GS = GetWorld()->GetGameState<AKDGameState>();
 	// Bekleme odasinda oyuncu listesi bir kez kendiliginden acilir, oyun baslayinca kapanir.
 	if (GS && Me() && GS->bLobby && !bLobbyShown && !Panel) { bLobbyShown = true; OpenPlayers(); }
 	if (GS && !GS->bLobby && bLobbyShown) { bLobbyShown = false; if (bPlayersOpen) { ClosePanel(); } }
 	if (!Panel) { return; }
+	if (RepairAt.IsValid())
+	{
+		// Durum once acilisi, sonra bitisi gosterir: agdan gec gelen eski deger pencereyi kapatmaz.
+		if (RepairAt->State == EKDRepair::Takiliyor) { LiveKey = 1; } else if (LiveKey == 1) { ClosePanel(); }
+		return;
+	}
 	if (BizTab >= 0 && GS && LiveKey != int32(HashCombine(GetTypeHash(GS->Biz->Revision), GetTypeHash(GS->Till)))) { OpenBusiness(BizTab); return; }
 	if (!OpenAt.IsValid()) { return; }
 	const int32 Now = OpenAt->Product.IsNone() ? 0 : 1;

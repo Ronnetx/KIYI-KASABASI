@@ -1,4 +1,8 @@
 #include "KDCharacter.h"
+#include "KDSound.h"
+#include "Work/KDTrike.h"
+#include "NPC/KDPatrol.h"
+#include "Work/KDTrade.h"
 #include "Atmosphere/KDSettings.h"
 #include "Business/KDBusiness.h"
 #include "Business/KDStation.h"
@@ -276,6 +280,7 @@ void AKDCharacter::Move(const FInputActionValue& Value)
 	const AKDHUD* H = Screen();
 	if (H && H->IsPanelOpen()) { return; }
 	const FVector2D V = Value.Get<FVector2D>();
+	if (Ride) { Ride->Drive(V); return; }
 	const FRotationMatrix Yaw(FRotator(0.f, GetControlRotation().Yaw, 0.f));
 	AddMovementInput(Yaw.GetUnitAxis(EAxis::X), V.Y);
 	AddMovementInput(Yaw.GetUnitAxis(EAxis::Y), V.X);
@@ -299,6 +304,7 @@ void AKDCharacter::FindFocus()
 	FocusText.Reset();
 	bFocusOk = false;
 	bPlacing = false;
+	if (Ride) { FocusText = Ride->DriveText(); return; }
 	const APlayerController* PC = GetController<APlayerController>();
 	if (!PC || IsBusy()) { return; }
 	if (Held && Held->IsEquipment() && UKDBusinessComponent::IsInsideShop(GetActorLocation()))
@@ -335,6 +341,7 @@ void AKDCharacter::FindFocus()
 		Q.AddIgnoredActor(A);
 		// Raf ile ustundeki koliler birbirini kapatmaz: dolu raftaki bos goze de koli konabilir.
 		const AActor* On = Cast<AKDShelf>(A) ? A : Cast<AKDCrate>(A) ? Cast<AKDCrate>(A)->GetShelf() : nullptr;
+		if (const AKDCargo* Box = Cast<AKDCargo>(On)) { Q.AddIgnoredActor(Box->Trike); }
 		if (On) { Q.AddIgnoredActor(On); for (TActorIterator<AKDCrate> C(GetWorld()); C; ++C) { if (C->GetShelf() == On) { Q.AddIgnoredActor(*C); } } }
 		if (GetWorld()->LineTraceSingleByChannel(Hit, GetPawnViewLocation(), P, ECC_Visibility, Q)) { return; }
 		Best = Score; Focus = A; FocusText = Text; bFocusOk = bOk;
@@ -346,6 +353,7 @@ void AKDCharacter::FindFocus()
 void AKDCharacter::Interact()
 {
 	if (IsSleeping()) { ServerWake(); return; }
+	if (Ride) { ServerLeaveRide(Ride->GetMove()); return; }
 	if (bPlacing) { if (bFocusOk) { ServerInstall(); } return; }
 	if (Focus && bFocusOk) { ServerInteract(Focus); }
 }
@@ -365,8 +373,42 @@ void AKDCharacter::ServerInteract_Implementation(AActor* Target)
 bool AKDCharacter::IsBusy() const
 {
 	const AGameStateBase* GS = GetWorld() ? GetWorld()->GetGameState() : nullptr;
-	return Bed || bWorking || (GS && GS->GetServerWorldTimeSeconds() < BusyUntil);
+	return Bed || Ride || bWorking || (GS && GS->GetServerWorldTimeSeconds() < BusyUntil);
 }
+
+void AKDCharacter::SetRide(AKDTrike* T)
+{
+	Ride = T;
+	UCharacterMovementComponent* M = GetCharacterMovement();
+	if (HasAuthority()) { SetReplicateMovement(T == nullptr); }
+	GetCapsuleComponent()->SetCollisionEnabled(T ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryAndPhysics);
+	bUseControllerRotationYaw = T == nullptr;
+	if (T)
+	{
+		UnCrouch();
+		M->StopMovementImmediately();
+		M->DisableMovement();
+		M->SetComponentTickEnabled(false);
+		// Arac once ilerler, oturan ayni karede izler.
+		AddTickPrerequisiteActor(T);
+		if (IsLocallyControlled()) { Controller->SetControlRotation(FRotator(-4, T->GetActorRotation().Yaw, 0)); }
+	}
+	else
+	{
+		M->SetComponentTickEnabled(true);
+		M->SetMovementMode(MOVE_Walking);
+		// Surerken adim bildirilmedi. Sunucu bu arayi tek adim sayip saatini ileri alirsa sonraki adimlar "eskimis" diye atilir;
+		// iki taraf da saati bastan baslatir.
+		if (HasAuthority() && !IsLocallyControlled()) { M->ResetPredictionData_Server(); }
+		else if (IsLocallyControlled() && !HasAuthority()) { M->ResetPredictionData_Client(); }
+	}
+}
+
+void AKDCharacter::SendRide(AKDTrike* T, const FKDTrikeMove& M) { ServerRide(T, M); }
+void AKDCharacter::ServerRide_Implementation(AKDTrike* T, const FKDTrikeMove& M) { if (T) { T->TakeMove(*this, M); } }
+void AKDCharacter::ServerCrash_Implementation(AKDTrike* T) { if (T) { T->TakeCrash(*this); } }
+// Son hal istekle birlikte gelir: yolda kalan paketler yuzunden arac hala hizli gorunmesin.
+void AKDCharacter::ServerLeaveRide_Implementation(const FKDTrikeMove& Last) { FString Why; if (Ride && !IsLocallyControlled()) { Ride->TakeMove(*this, Last); } if (Ride && !Ride->Leave(Why) && !Why.IsEmpty()) { ClientTell(Why); } }
 
 void AKDCharacter::SetHeld(AKDCrate* C)
 {
@@ -382,6 +424,15 @@ void AKDCharacter::PlaceOnShelf(AKDShelf& Shelf, int32 Slot)
 	Held->PutOn(Shelf, Slot);
 	Held = nullptr;
 	BusyUntil = GetWorld()->GetGameState()->GetServerWorldTimeSeconds() + 0.45f;
+	ForceNetUpdate();
+}
+
+void AKDCharacter::ConsumeHeld()
+{
+	AKDCrate* C = Held;
+	if (!HasAuthority() || !C) { return; }
+	Held = nullptr; Following = nullptr;
+	C->Destroy();
 	ForceNetUpdate();
 }
 
@@ -492,7 +543,7 @@ void AKDCharacter::Tick(float DeltaSeconds)
 		FindFocus();
 		UpdateGhost();
 		// Comelince ve merdivende kamera basamak basamak ziplamasin.
-		const float Want = bIsCrouched ? 44.f : 76.f;
+		const float Want = Ride ? 42.f : bIsCrouched ? 44.f : 76.f;
 		FVector C = Camera->GetRelativeLocation();
 		C.Z = FMath::FInterpTo(C.Z, Want, DeltaSeconds, 12.f);
 		Camera->SetRelativeLocation(C);
@@ -514,11 +565,15 @@ void AKDCharacter::UpdateAnim(float DeltaSeconds)
 	A.Tired = TiredShown;
 	A.bLying = IsSleeping();
 	A.Work = bWorking ? 1.f : 0.f;
+	A.Sit = Ride ? 1.f : 0.f;
+	Arm->TargetArmLength = FMath::FInterpTo(Arm->TargetArmLength, Ride ? 430.f : 210.f, DeltaSeconds, 5.f);
+	Arm->SocketOffset.Z = Ride ? 90.f : 12.f;
+	Arm->bDoCollisionTest = Ride == nullptr;
 
 	// Yerinde donus: govde once belden doner, 50 dereceyi asinca ayaklar adim atarak yetisir.
 	TurnYaw = FRotator::NormalizeAxis(TurnYaw + Yaw - LastYaw);
 	LastYaw = Yaw;
-	if (Speed > 10.f || IsSleeping()) { bTurning = false; TurnYaw = FMath::FInterpTo(TurnYaw, 0.f, DeltaSeconds, 10.f); }
+	if (Speed > 10.f || IsSleeping() || Ride) { bTurning = false; TurnYaw = FMath::FInterpTo(TurnYaw, 0.f, DeltaSeconds, 10.f); }
 	else
 	{
 		TurnYaw = FMath::Clamp(TurnYaw, -75.f, 75.f);
@@ -546,6 +601,8 @@ void AKDCharacter::UpdateAnim(float DeltaSeconds)
 	else { FollowLeft -= DeltaSeconds; if (FollowLeft <= 0.f) { Following = nullptr; } }
 	A.bHands = Following != nullptr && !IsSleeping();
 	if (A.bHands) { Following->Grips(A.HandL, A.HandR); }
+	if (Ride) { A.bHands = true; Ride->Grips(A.HandL, A.HandR); }
+	KDFootstep(*this, StepLeft, Speed * DeltaSeconds);
 
 	// Ayaklar basamaga ve yokusa oturur. Yalnizca yakindakilerde.
 	const APlayerController* Viewer = GetWorld()->GetFirstPlayerController();
@@ -553,7 +610,7 @@ void AKDCharacter::UpdateAnim(float DeltaSeconds)
 	auto Foot = [&](const TCHAR* Bone, float& Out)
 	{
 		float Want = 0.f;
-		if (bNear && !A.bInAir && !A.bLying)
+		if (bNear && !A.bInAir && !A.bLying && !Ride)
 		{
 			const float Base = GetActorLocation().Z - GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 			FVector P = GetMesh()->GetSocketLocation(Bone);
@@ -616,6 +673,8 @@ void AKDCharacter::ServerProduce_Implementation(AKDStation* S, FName Product)
 	if (!GS->Biz->StartJob(*S, *this, Product, Why)) { ClientTell(Why); }
 }
 
+void AKDCharacter::ServerTake_Implementation(AKDStock* S, FName Item) { if (S && FVector::Dist(S->FocusPoint(), GetPawnViewLocation()) <= AKDInteractable::ServerReach) { S->Give(*this, Item); } }
+
 void AKDCharacter::ServerInstall_Implementation()
 {
 	AKDGameState* GS = GetWorld()->GetGameState<AKDGameState>();
@@ -656,6 +715,7 @@ void AKDCharacter::ServerSkipPhase_Implementation()
 void AKDCharacter::ServerDevPlace_Implementation(FVector Where, float Yaw)
 {
 #if !UE_BUILD_SHIPPING
+	if (Ride) { return; }
 	GetCharacterMovement()->StopMovementImmediately();
 	SetActorLocation(Where, false, nullptr, ETeleportType::TeleportPhysics);
 	if (APlayerController* PC = GetController<APlayerController>()) { PC->ClientSetRotation(FRotator(0, Yaw, 0)); }
@@ -705,4 +765,8 @@ void AKDCharacter::ClientCloseTalk_Implementation(AKDNpc* F, const FString& Line
 void AKDCharacter::ClientOpenWardrobe_Implementation() { if (AKDHUD* H = Screen()) { H->OpenWardrobe(); } }
 void AKDCharacter::ClientOpenNaming_Implementation() { if (AKDHUD* H = Screen()) { H->OpenNaming(); } }
 void AKDCharacter::ClientOpenStation_Implementation(AKDStation* S) { if (AKDHUD* H = Screen()) { H->OpenStation(S); } }
+void AKDCharacter::ClientOpenStock_Implementation(AKDStock* S) { if (AKDHUD* H = Screen()) { H->OpenStock(S); } }
+void AKDCharacter::ClientOpenPatrol_Implementation(AKDPatrol* G) { if (AKDHUD* H = Screen()) { H->OpenPatrol(G); } }
+void AKDCharacter::ServerAnswer_Implementation(AKDPatrol* G, uint8 Choice) { if (G) { G->Answer(*this, Choice); } }
+void AKDCharacter::ClientOpenRepair_Implementation(AKDRepair* R) { if (AKDHUD* H = Screen()) { H->OpenRepair(R); } }
 void AKDCharacter::ClientOpenBook_Implementation(bool bBusiness) { if (AKDHUD* H = Screen()) { H->OpenBook(bBusiness); } }

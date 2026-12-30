@@ -232,6 +232,8 @@ def dress():
     for part, mat in (("Govde", "M_MetalMavi"), ("Kara", "M_Lastik")):
         dec("SM_Triportor" + part, 29.4, 2.2, 0, 0, mat, f, solid=True)
         dec("SM_Triportor" + part, 34.3, 10, 0.6, 90, "M_MetalYesil" if part == "Govde" else mat, "Tamirhane")
+    dec("SM_TriportorCam", 29.4, 2.2, 0, 0, "M_Cam", f)
+    dec("SM_TriportorCam", 34.3, 10, 0.6, 90, "M_Cam", "Tamirhane")
     light(29.4, 2.2, 0, 0, 1, "F2B65A", "Triportor far cami", (1040, 1290), "SM_TriportorFar", "M_AmpulSicak", "MOTOR")
     light(30.65, 2.2, 0.70, 60, 18, "F6D9A0", "Triportor fari", (1040, 1290), flicker="MOTOR", pitch=-5, cone=26, beam=3, shadow=True)
 

@@ -7,12 +7,27 @@
  "WorkerUntil": "21.00",
  "SuspicionLimit": 50,
  "SuspicionDaily": 15,
+ "Trike": { "Price": 400, "FriendPrice": 340, "FriendTrust": 80, "Fuel": 5, "Care": 40, "CareDays": 14 },
+ "Patrol": { "AskAt": 25, "Seen": 10, "Lie": 15, "Caught": 30, "Fine": 150, "Debt": 220, "DebtDays": 3 },
  "Jobs": [
-  { "Id": "depo", "Name": "Depo", "Playable": true, "Tasks": 3, "PerTask": 10, "BonusAt": 95, "Bonus": 10, "Ranks": [ { "Name": "Depo çalışanı", "Pay": 90 }, { "Name": "Kıdemli depocu", "Pay": 110 }, { "Name": "Vardiya sorumlusu", "Pay": 135 } ] },
-  { "Id": "tamirhane", "Name": "Tamirhane", "Tasks": 3, "PerTask": 15, "BonusAt": 90, "Bonus": 15, "Ranks": [ { "Name": "Çırak", "Pay": 80 }, { "Name": "Kalfa", "Pay": 115 }, { "Name": "Usta", "Pay": 150 } ] },
-  { "Id": "restoran", "Name": "Restoran", "Tasks": 6, "PerTask": 6, "BonusAt": 85, "Bonus": 20, "Ranks": [ { "Name": "Komi", "Pay": 80 }, { "Name": "Garson", "Pay": 100 }, { "Name": "Salon sorumlusu", "Pay": 130 } ] },
+  { "Id": "depo", "Name": "Depo", "Boss": "Murat", "Unit": "koli", "Playable": true, "Tasks": 3, "PerTask": 10, "BonusAt": 95, "Bonus": 10, "Ranks": [ { "Name": "Depo çalışanı", "Pay": 90 }, { "Name": "Kıdemli depocu", "Pay": 110 }, { "Name": "Vardiya sorumlusu", "Pay": 135 } ] },
+  { "Id": "tamirhane", "Name": "Tamirhane", "Playable": true, "Boss": "Cem", "Unit": "araç", "Hint": "arızayı dinle, parçasını dolaptan al, tak", "Opens": "07.15", "Late": "09.00", "Closes": "18.00", "Tasks": 3, "PerTask": 15, "BonusAt": 90, "Bonus": 15, "Ranks": [ { "Name": "Çırak", "Pay": 80 }, { "Name": "Kalfa", "Clean": 5, "Pay": 115 }, { "Name": "Usta", "Clean": 14, "Pay": 150 } ] },
+  { "Id": "restoran", "Name": "Lokanta", "Playable": true, "Boss": "Selin", "Unit": "masa", "Hint": "sipariş al, tabağı mutfaktan götür, boşları topla", "Opens": "08.00", "Late": "12.00", "Closes": "21.00", "Sunday": true, "Tip": 5, "Tasks": 6, "PerTask": 6, "BonusAt": 90, "Bonus": 10, "Ranks": [ { "Name": "Komi", "Pay": 80 }, { "Name": "Garson", "Clean": 10, "Pay": 100 }, { "Name": "Salon sorumlusu", "Clean": 28, "Pay": 130 } ] },
   { "Id": "kurye", "Name": "Kurye", "Playable": true, "Tasks": 1, "PerTask": 40, "BonusAt": 101, "Bonus": 0, "Ranks": [ { "Name": "Kurye", "Pay": 40 } ] },
   { "Id": "kacak", "Name": "Gece işi", "Playable": true, "Legal": false, "Tasks": 1, "PerTask": 120, "BonusAt": 101, "Bonus": 0, "PayMin": 0.8, "PayMax": 1.4, "Suspicion": 25, "RepLoss": 4, "Ranks": [ { "Name": "Tanımadığın biri", "Pay": 120 } ] }
+ ],
+ "Faults": [
+  { "Id": "buji", "Part": "Buji", "Seconds": 7, "Symptoms": ["Motor öksürüyor, gaz verince tekliyor.", "Marş alıyor ama ateşlemiyor, yakıt kokusu geliyor."] },
+  { "Id": "zincir", "Part": "Zincir", "Seconds": 10, "Symptoms": ["Motor gürül gürül, arka teker dönmüyor.", "Kalkarken şakırtı geldi, sonra güç kesildi."] },
+  { "Id": "balata", "Part": "Fren balatası", "Seconds": 9, "Symptoms": ["Yavaşlarken demir demire sürtüyor.", "Yokuşta tutmuyor, kolu sonuna kadar çekiyorum."] },
+  { "Id": "aku", "Part": "Akü", "Seconds": 6, "Symptoms": ["Anahtarı çevirince tek tık, farlar mum gibi.", "Sabahları hiç ses yok, öğlene doğru itince çalışıyor."] },
+  { "Id": "filtre", "Part": "Hava filtresi", "Seconds": 6, "Symptoms": ["Egzoz kapkara, motor boğuluyor.", "Un çuvalı taşıdım, o günden beri nefes alamıyor."] }
+ ],
+ "Dishes": [
+  { "Id": "mercimek", "Name": "Mercimek çorbası", "Ask": "Bir mercimek, limonu bol olsun.", "Material": "M_MetalSari" },
+  { "Id": "balik", "Name": "Izgara balık", "Ask": "Bugünün balığından bir tabak.", "Material": "M_MetalGalvaniz" },
+  { "Id": "kofte", "Name": "Köfte", "Ask": "Köfte. Acele etme, sıcak olsun.", "Material": "M_Ahsap" },
+  { "Id": "fasulye", "Name": "Kuru fasulye", "Ask": "Kuru fasulye, yanına soğan.", "Material": "M_MetalKirmizi" }
  ],
  "Materials": [
   { "Id": "ambalaj", "Name": "Ambalaj", "Label": "AMB", "Units": 4, "Price": 20 },

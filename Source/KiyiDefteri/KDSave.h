@@ -11,6 +11,11 @@ class UKDSave : public USaveGame
 {
 	GENERATED_BODY()
 public:
+	/** Dosya: "KDS1", boy, saglama, ardindan Unreal kaydi. Yarim ya da bozuk dosya cozulmeden once anlasilir. Eski, basliksiz kayitlar da acilir. */
+	static UKDSave* Read(const FString& Slot);
+	static bool IsWhole(const TArray<uint8>& File);
+	bool Write(const FString& Slot);
+
 	/** 1: ilk surum. 2: guven kisi basina 0-100 oldu, siparisler ve isletme kasasi eklendi. 3: isletme seviyesi, ekipman, malzeme, musteri siparisi ve calisanlar Biz alaninda. Alan eklemek numarayi artirmaz (Unreal eksik alana varsayilani verir).
 	 *  Bir alanin anlami degisirse numara artar ve KDGameMode::LoadGame icinde donusum yazilir. */
 	static constexpr int32 Current = 3;

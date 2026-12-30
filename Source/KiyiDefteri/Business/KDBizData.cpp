@@ -62,6 +62,7 @@ void FKDBizData::Load()
 	}
 	WorkFrom = FKDNpcData::ParseTime(WorkerFrom);
 	WorkUntil = FKDNpcData::ParseTime(WorkerUntil);
+	for (FKDJobDef& J : Jobs) { if (!J.Opens.IsEmpty()) { J.OpenMinute = FKDNpcData::ParseTime(J.Opens); J.LateMinute = FKDNpcData::ParseTime(J.Late); J.CloseMinute = FKDNpcData::ParseTime(J.Closes); } }
 	for (FKDBizOrderDef& O : Orders) { O.DueMinute = FKDNpcData::ParseTime(O.Due); }
 	if (Levels.IsEmpty()) { Levels.AddDefaulted(); }
 }
@@ -70,6 +71,9 @@ void FKDBizData::Verify()
 {
 	auto Bad = [this](FName Where, const FString& What) { Errors.Add(Where.ToString() + TEXT(": ") + What); };
 	for (const TCHAR* J : { TEXT("depo"), TEXT("tamirhane"), TEXT("restoran"), TEXT("kurye"), TEXT("kacak") }) { if (Job(J).Id.IsNone()) { Bad(J, TEXT("meslek yok")); } }
+	for (const FKDJobDef& J : Jobs) { if (J.OpenMinute < 0.f || J.LateMinute < J.OpenMinute || J.CloseMinute < J.LateMinute || J.Ranks.IsEmpty()) { Bad(J.Id, TEXT("saat veya rutbe bozuk")); } }
+	if (Faults.Num() < 2 || Dishes.Num() < 2) { Bad(TEXT("meslek"), TEXT("ariza veya yemek eksik")); }
+	for (const FKDFaultDef& F : Faults) { if (F.Part.IsEmpty() || F.Symptoms.IsEmpty() || F.Seconds <= 0.f) { Bad(F.Id, TEXT("parca, belirti veya sure yok")); } }
 	for (const FKDProductDef& P : Products)
 	{
 		if (P.Materials.IsEmpty() || P.Seconds <= 0.f) { Bad(P.Id, TEXT("malzeme veya sure yok")); }

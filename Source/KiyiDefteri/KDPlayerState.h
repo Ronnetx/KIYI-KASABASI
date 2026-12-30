@@ -19,6 +19,17 @@ struct FKDShiftLog
 	UPROPERTY() int32 Quality = 0;
 };
 
+/** Depo disindaki bir meslekteki gecmis: temiz gorev sayisi terfi getirir. */
+USTRUCT()
+struct FKDTrade
+{
+	GENERATED_BODY()
+	UPROPERTY() FName Job;
+	UPROPERTY() int32 Shifts = 0;
+	UPROPERTY() int32 Clean = 0;
+	UPROPERTY() int32 Rank = 0;
+};
+
 /** Kisisel durumun kaydedilen kismi. Hem kayit dosyasinda hem kopan oyuncuyu geri almada kullanilir. */
 USTRUCT()
 struct FKDRecord
@@ -43,6 +54,10 @@ struct FKDRecord
 	UPROPERTY() bool bOnShift = false;
 	UPROPERTY() bool bLate = false;
 	UPROPERTY() bool bOvertime = false;
+	/** Suren veya son vardiyanin meslegi. Bos: depo. */
+	UPROPERTY() FName Job;
+	UPROPERTY() TArray<FKDTrade> Trades;
+	UPROPERTY() int32 Tips = 0;
 	UPROPERTY() int32 DepositShare = 0;
 	UPROPERTY() FVector Location = FVector::ZeroVector;
 	UPROPERTY() float Yaw = 0.f;
@@ -72,7 +87,11 @@ struct FKDRecord
 	/** Yoksa NPC'nin baslangic guveniyle olusturur. */
 	FKDRel& Rel(FName Npc);
 	int32 AverageQuality() const;
+	/** Depo ucreti. */
 	int32 ShiftPay() const;
+	int32 PayFor(FName InJob) const;
+	FName JobId() const { return Job.IsNone() ? FName(TEXT("depo")) : Job; }
+	const FKDTrade* FindTrade(FName InJob) const { return Trades.FindByPredicate([InJob](const FKDTrade& T) { return T.Job == InJob; }); }
 	float LiftSeconds(float Energy) const;
 };
 
@@ -83,6 +102,7 @@ struct FKDPublic
 	GENERATED_BODY()
 	UPROPERTY() FKDLook Look;
 	UPROPERTY() bool bOnShift = false;
+	UPROPERTY() FName Job;
 	UPROPERTY() uint8 Gear = 0;
 	UPROPERTY() uint8 Morning = 100;
 	UPROPERTY() int32 DepositShare = 0;
@@ -103,10 +123,13 @@ public:
 	void ChangePerf(int32 Amount) { Data.Perf = FMath::Clamp(Data.Perf + Amount, 0, 100); }
 
 	void AddDeposit(int32 Amount) { Data.DepositShare += Amount; }
-	void StartShift(int32 Day, float Minute, bool bOvertime);
+	void StartShift(int32 Day, float Minute, bool bOvertime, FName Job = FName(TEXT("depo")));
+	/** Bos: bu is simdi alinabilir. Doluysa nedeni. */
+	FString WhyNotWork(FName Job) const;
 	void AddShiftError();
 	/** Bir koli dogru rafa kondu. Hedef dolunca odemeyi yapar. */
-	void AddShiftCrate();
+	void AddShiftCrate() { AddShiftTask(TEXT("depo")); }
+	void AddShiftTask(FName Job);
 	void EndShift(bool bAbandoned);
 	/** Yeni sabah. Uyanma saatinden enerjiyi hesaplar, gunluk yemegi duser. */
 	void WakeUp();
@@ -123,7 +146,7 @@ public:
 	FKDRecord& Edit() { ForceNetUpdate(); return Data; }
 	int32 TrustOf(FName Npc) const;
 	void SetLook(FKDLook L);
-	EKDOutfit GetOutfit() const { return Data.bOnShift ? EKDOutfit::DepoYelegi : EKDOutfit::Kendi; }
+	EKDOutfit GetOutfit() const { return !Data.bOnShift ? EKDOutfit::Kendi : Data.Job == TEXT("tamirhane") ? EKDOutfit::Tulum : Data.Job == TEXT("restoran") ? EKDOutfit::Onluk : EKDOutfit::DepoYelegi; }
 	float GetEnergy() const;
 	int32 GetSlot() const { return Data.Look.Slot; }
 

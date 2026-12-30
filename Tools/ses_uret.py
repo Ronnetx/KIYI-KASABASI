@@ -157,12 +157,33 @@ def make():
     hammer = hits(n, 0.9, lambda: mix(ping(R.uniform(1300, 1900), 0.07, 0.5, 0.3), ping(R.uniform(2700, 3600), 0.04, 0.3, 0.3)))
     comp = [0.3 * math.sin(TAU * 58 * i / SR) * (0.6 + 0.4 * math.sin(TAU * 9 * i / SR)) for i in range(n)]
     write("S_Tamirhane", norm(loop(mix(hammer, comp, [0.3 * v for v in lp(w, 350)])), 0.10))
+    def knock(sec, lo, hi, dec, tone=0, td=0.03, amp=0.6):
+        x = [v * math.exp(-i / SR / dec) * min(1, i / 40) for i, v in enumerate(band(noise(sec), lo, hi))]
+        k = max(abs(v) for v in x) or 1
+        x = [v / k for v in x]
+        return mix(x, ping(tone, td, amp, sec)) if tone else x
+    for k in (1, 2):
+        write(f"S_AdimTas{k}", norm(knock(0.16, 500, 3200, 0.018, 130 + 25 * k, 0.02, 0.5), peak=0.5))
+        write(f"S_AdimAhsap{k}", norm(knock(0.22, 200, 1500, 0.022, 95 + 18 * k, 0.045, 1.0), peak=0.55))
+    write("S_KoliAl", norm(mix(knock(0.35, 700, 3800, 0.07), [0.5 * v for v in knock(0.35, 150, 700, 0.12)]), peak=0.45))
+    write("S_KoliKoy", norm(knock(0.35, 120, 1400, 0.045, 82, 0.07, 1.1), peak=0.7))
+    write("S_Kapi", norm(knock(0.4, 250, 2200, 0.03, 120, 0.06, 0.8) + [0.0] * int(0.05 * SR) + knock(0.2, 1500, 5000, 0.012), peak=0.55))
+    n = int(1.4 * SR)
+    write("S_Kepenk", norm(mul(hits(n, 34, lambda: mix(ping(R.uniform(380, 900), 0.03, 0.5, 0.15), ping(R.uniform(1500, 2600), 0.015, 0.3, 0.15))), [math.sin(math.pi * i / n) ** 0.5 for i in range(n)]), peak=0.6))
+    write("S_Tabak", norm(mix(ping(2350, 0.06, 0.6, 0.3), ping(3720, 0.04, 0.4, 0.3), ping(5210, 0.02, 0.2, 0.3)), peak=0.4))
+    write("S_Para", norm(mix(ping(1960, 0.07, 0.5, 0.45), [0.0] * int(0.09 * SR) + ping(2640, 0.09, 0.6, 0.36)), peak=0.4))
+    # Tek silindir: saniyede 22 patlama. Tam sayida devir, dongu eki duyulmaz.
+    n = 2 * SR; w = noise(2)
+    pop = [math.exp(-((i * 22 / SR) % 1) * 7) for i in range(n)]
+    write("S_Motor", norm(lp(mix(mul([math.sin(TAU * 66 * i / SR) + 0.6 * math.sin(TAU * 132 * i / SR) for i in range(n)], pop), [0.7 * v for v in mul(band(w, 200, 1800), pop)]), 1800), 0.16))
+    n = int(0.9 * SR); w = noise(0.9)
+    write("S_Mars", norm(mul(mix([math.sin(TAU * 88 * i / SR) for i in range(n)], band(w, 300, 1500)), [(0.5 + 0.5 * math.sin(TAU * 9 * i / SR)) * (1 - i / n) for i in range(n)]), peak=0.5))
     print("SES BITTI")
 
 
 def to_unreal():
     import unreal
-    once = {"S_Marti", "S_Gok1", "S_Gok2", "S_Vapur"}
+    once = {"S_Marti", "S_Gok1", "S_Gok2", "S_Vapur", "S_AdimTas1", "S_AdimTas2", "S_AdimAhsap1", "S_AdimAhsap2", "S_KoliAl", "S_KoliKoy", "S_Kapi", "S_Kepenk", "S_Tabak", "S_Para", "S_Mars"}
     names = sorted(f[:-4] for f in os.listdir(OUT) if f.endswith(".wav"))
     tasks = []
     for n in names:
